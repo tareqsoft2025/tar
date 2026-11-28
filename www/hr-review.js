@@ -20,7 +20,7 @@
     const upto = last > t ? t : last, emps = {}, unsynced = [], days = [];
     for (let ds = first; ds <= upto; ds = addDays(ds, 1)) {
       const rep = HR.dayReport(ds);
-      days.push({ ds, weekend: !!rep.weekend, synced: !!rep.synced });
+      days.push({ ds, weekend: !!rep.weekend, synced: !!rep.synced, holiday: rep.holiday || null });
       if (!rep.synced) { if (!rep.weekend) unsynced.push(ds); continue; }
       rep.rows.forEach((r) => {
         if (ok && !ok(r.e)) return;
@@ -51,7 +51,7 @@
       E.flags = flags; return E;
     }).sort((a, b) => b.c.score - a.c.score || a.e.name.localeCompare(b.e.name, 'ar'));
     const tot = list.reduce((s, E) => { s.absent += E.c.absent; s.late += E.c.late; s.lateMin += E.c.lateMin; s.holiday += E.c.holidayN; s.need += E.c.need ? 1 : 0; s.personalMin += E.c.personalMin; s.mission += E.c.missionN; return s; }, { absent: 0, late: 0, lateMin: 0, holiday: 0, need: 0, personalMin: 0, mission: 0 });
-    return { ym, first, last: upto, days, unsynced, list, tot, workDays: days.filter((d) => d.synced && !d.weekend).length };
+    return { ym, first, last: upto, days, holidays: days.filter((d) => d.holiday).map((d) => ({ ds: d.ds, name: d.holiday })), unsynced, list, tot, workDays: days.filter((d) => d.synced && !d.weekend).length };
   }
   window.HRReview = { month, durMin };
 })();

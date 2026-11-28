@@ -2267,6 +2267,14 @@
       b.onclick = () => { const w = HR.settings().weekend.slice(); const j = w.indexOf(i); if (j >= 0) w.splice(j, 1); else w.push(i); HR.db.put('settings', Object.assign(HR.settings(), { weekend: w })); render(); };
       wk.appendChild(b);
     });
+    const hl = HR.holidays();
+    const hc = el('div', 'group pad hr-set', `<div class="hr-sl">العطل الرسمية</div>
+      <div class="hr-srow"><span>من إعدادات النظام (تُجلب مع المزامنة)</span><b>${hl.length ? hl.length + ' عطلة' : 'لا شيء بعد'}</b></div>
+      ${hl.slice(0, 6).map((h) => `<div class="hr-srow"><span>${esc(h.name || 'عطلة رسمية')}</span><b>${fd(h.s)}${h.n > 1 ? ' · ' + h.n + ' أيام' : ''}</b></div>`).join('')}
+      <label class="hr-srow" style="flex-direction:column;align-items:stretch;gap:6px"><span>عطل إضافية يدوياً (تاريخ لكل سطر، أو نطاق: 2026-12-24..2026-12-26)</span><textarea id="hsHol" rows="3" style="width:100%;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px;font:inherit;direction:ltr">${esc(s.holidaysManual || '')}</textarea></label>
+      <small class="muted">لا تُحسب أيام العطل الرسمية «بلا تسجيل» ولا تأخراً ولا غياباً.</small>`);
+    body.appendChild(hc);
+    $('hsHol').onchange = () => { HR.db.put('settings', Object.assign(HR.settings(), { holidaysManual: $('hsHol').value })); toast('تم حفظ العطل'); };
     const st = meta.last || {};
     const info = el('div', 'group pad hr-set', `<div class="hr-sl">البيانات على الجهاز</div>
       <div class="hr-srow"><span>الموظفون</span><b>${Object.keys(HR.db.get('employees', {})).length}</b></div>
