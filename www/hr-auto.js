@@ -18,7 +18,7 @@
     // بيانات حديثة: اليوم (مزامنة سريعة) أو يوم محدد، والشهر كاملاً إن طُلبت ورقة التأخر الشهري
     if (!cfg.noSync) { try { await HR.sync(null, ds !== today ? { from: ds, requests: true, background: !!cfg.background } : { requests: true, background: !!cfg.background }); } catch (e) { /* نكمل بالمحفوظ */ } }
     const ym = today.slice(0, 7), ex = new Set((HR.db.get('repExcl', []) || []).map(String));
-    if (!cfg.noSync && has('lm') && window.HRReview && HRReport.lateMonth(ym, { exclude: ex }).unsynced.length) { try { await HR.sync(null, { from: ym + '-01', background: !!cfg.background }); } catch (e) { /* ignore */ } }
+    if (!cfg.noSync && has('lm', 'um') && window.HRReview && HRReport.lateMonth(ym, { exclude: ex }).unsynced.length) { try { await HR.sync(null, { from: ym + '-01', background: !!cfg.background }); } catch (e) { /* ignore */ } }
     const stamp = HR.meta().lastSync, exList = HR.employees().filter((e) => ex.has(String(e.id))).map((e) => ({ name: e.name, dept: e.dept || '', pos: e.pos || '', org: e.org }));
     const orgs = cfg.scope === 'PEF' ? ['PEF'] : cfg.scope === 'HHO' ? ['HHO'] : cfg.scope === 'all' ? [null] : ['PEF', 'HHO'];
     let sheets = [];
@@ -27,6 +27,7 @@
       if (v) sheets = sheets.concat(HRReport.sheetsDetail(HRReport.detail(ds, v, { exclude: ex, leaveLbl, placeName: plName, syncedAt: stamp, cfg: HR.settings() }), pre));
       else sheets = sheets.concat(HRReport.sheetsSummary(HRReport.daily(ds, { filter: f, band: (e) => e.org, syncedAt: stamp, placeName: plName, exList })));
       if (has('lm')) sheets = sheets.concat(HRReport.sheetsLateMonth(HRReport.lateMonth(ym, { filter: f, exclude: ex }), { pre, org: pre }));
+      if (has('um')) sheets = sheets.concat(HRReport.sheetsAbsentMonth(HRReport.absentMonth(ym, { filter: f, exclude: ex }), { pre, org: pre }));
       if (has('rqT', 'rqM')) sheets = sheets.concat(HRReport.sheetsRequests(HRReport.requestsOf({ filter: f, exclude: ex, leaveLbl, rqStatus }), { pre, org: pre }));
       if (has('wkC', 'wkP')) ['cur', 'prev'].forEach((k) => { sheets.push(HRReport.sheetsWeekHours(HRReport.weekHours(k, { filter: f, exclude: ex, band: (e) => e.org }), { pre })); });
     });

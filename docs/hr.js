@@ -500,6 +500,11 @@
       if (L.unsynced.length) toast(`تنبيه: ${L.unsynced.length} يوم غير مزامَن في هذا الشهر — الأرقام ناقصة`);
       return HRReport.sheetsLateMonth(L, { pre, org });
     };
+    const absSh = async (filter, pre, org) => {
+      const ym = dyMon || monOpts()[0][0], o = { filter, exclude: ex };
+      if (HRReport.absentMonth(ym, o).unsynced.length) { toast('جارٍ مزامنة أيام الشهر الناقصة…'); try { await HR.sync(null, { from: ym + '-01' }); } catch (e) { /* نكمل بما هو محفوظ */ } }
+      return HRReport.sheetsAbsentMonth(HRReport.absentMonth(ym, o), { pre, org });
+    };
     const reqSh = (filter, pre, org) => HRReport.sheetsRequests(HRReport.requestsOf({ filter, exclude: ex, leaveLbl, rqStatus }), { pre, org });
     const pagesOf = async (v) => { const lh = await HRReport.loadLetterhead(); return v === 'sum' ? cur.pages : HRReport.detailPages(HRReport.detail(ds, v, { exclude: ex, leaveLbl, placeName: plName, syncedAt: stamp, cfg: HR.settings() }), { light: true, letterhead: lh }); };
     $('dyAuto').onclick = () => openAutoReport(() => openDaily(ds, dyView));
@@ -533,6 +538,7 @@
         const sum = !v && dyView === 'sum', f = v ? (e) => e.org === v : (dyView === 'sum' ? (e) => orgOk(e) && typeOk(e) : (e) => e.org === dyView), pre = v || (dyView === 'sum' ? '' : dyView), org = pre;
         sheets = sheets.concat(sum ? HRReport.sheetsSummary(cur.D) : HRReport.sheetsDetail(v ? dOf(v) : cur.D, pre));
         if (has('lm')) sheets = sheets.concat(await lateSh(f, pre, org));
+        if (has('um')) sheets = sheets.concat(await absSh(f, pre, org));
         if (has('rqT', 'rqM')) sheets = sheets.concat(reqSh(f, pre, org));
         if (has('wkC', 'wkP')) sheets = sheets.concat(weeksFor(f, pre));
       };
@@ -629,7 +635,7 @@
   window.openMailSettings = (back) => openMailSettings(back || null);
 
   /* ---------- مركز تصدير Excel اليدوي: نطاق + يوم + أوراق مخصّصة + قوالب جاهزة ---------- */
-  const XL_PRESETS = [['all', 'الكل', null], ['att', 'الحضور والمتأخرون', ['att', 'late', 'unreg', 'excl']], ['lv', 'الإجازات والمهام', ['leave', 'mis', 'rqT', 'rqM']], ['lm', 'التأخر الشهري', ['lm']], ['wk', 'ساعات الأسبوعين', ['wkC', 'wkP']]];
+  const XL_PRESETS = [['all', 'الكل', null], ['att', 'الحضور والمتأخرون', ['att', 'late', 'unreg', 'excl']], ['lv', 'الإجازات والمهام', ['leave', 'mis', 'rqT', 'rqM']], ['lm', 'التأخر الشهري', ['lm']], ['um', 'بلا تسجيل الشهري', ['um']], ['wk', 'ساعات الأسبوعين', ['wkC', 'wkP']]];
   const xlAll = () => HRReport.SHEET_KEYS.map((x) => x[0]);
   // قائمة أوراق بمربعات اختيار مع «الكل/لا شيء» والقوالب؛ onChange يُستدعى بعد كل تغيير
   function sheetPicker(host, sel, onChange) {
