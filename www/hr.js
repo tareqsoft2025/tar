@@ -82,6 +82,7 @@
       box.appendChild(sub);
     }
     const body = el('div', 'hr-view'); box.appendChild(body);
+    const tabEl = document.getElementById('tab-hr'); if (tabEl) tabEl.dataset.t = tab;
     if (tab !== 'rev') revOpen = 0;
     if (!meta.lastSync && tab !== 'set') { renderFirst(body); return; }
     ({ act: renderAct, dash: renderDash, sites: renderSites, att: renderAtt, wk: renderWeek, lv: renderLv, emp: renderEmp, con: renderCon, asg: renderAsg, set: renderSet, rev: renderRev }[tab] || renderDash)(body);
@@ -1202,6 +1203,16 @@
       ab.appendChild(c);
     });
     body.appendChild(ab);
+    // عرض مضغوط: أول 3 عناصر فقط + زر «عرض الكل»، وبقية التفاصيل خلف زر واحد
+    if (att.length > 3) {
+      const mb = el('button', 'hr-allb', `<span>عرض كل العناصر (${att.length})</span>${icon('chev')}`); mb.type = 'button';
+      mb.onclick = () => { const o = ab.classList.toggle('open'); mb.querySelector('span').textContent = o ? 'عرض أقل' : `عرض كل العناصر (${att.length})`; };
+      body.appendChild(mb);
+    }
+    const mainBody = body, restBox = el('div', 'hr-rest'); restBox.hidden = true;
+    const rtog = el('button', 'hr-resttog', `<span>تفاصيل اليوم الكاملة</span>${icon('chev')}`); rtog.type = 'button';
+    rtog.onclick = () => { restBox.hidden = !restBox.hidden; rtog.classList.toggle('open', !restBox.hidden); };
+    mainBody.appendChild(rtog); mainBody.appendChild(restBox); body = restBox;
     // آخر التسجيلات
     const last = rows.filter((r) => r.list.length).map((r) => ({ r, ev: r.list[r.list.length - 1] })).sort((a, z) => String(z.ev.recordedAt).localeCompare(String(a.ev.recordedAt))).slice(0, 4);
     if (last.length) {
