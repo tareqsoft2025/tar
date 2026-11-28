@@ -174,6 +174,7 @@
     if (force || !at || Date.now() - at > 3 * 60e3) refresh(true);
   }
   App.screens.news = () => enter(false);
+  App.pull = App.pull || {}; App.pull.news = () => refresh(false);
   $('newsBar').onclick = () => go('news'); $('hubNews') && ($('hubNews').onclick = () => go('news'));
   $('nwRefresh').onclick = () => { if (busy) { busy = false; return; } refresh(false); };
   $('nwOlder').onclick = () => older(false); $('nwAll').onclick = () => { if (confirm('سيُحمَّل كل أرشيف القناة تدريجياً (قد يستغرق دقائق). متابعة؟')) older(true); };

@@ -2864,6 +2864,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { HR.db.reload(); updateBell(); if (due()) doSync(true); } });
   $('hrSheet').onclick = (e) => { if (e.target.hasAttribute('data-close')) closeSheet(); };
   App.screens.hr = () => { render(); if (window.OfflineMap && HR.hasSession()) OfflineMap.ensure(); if (due() || (HR.hasSession() && HR.settings().auto === 'open' && HR.meta().lastSync && Date.now() - HR.meta().lastSync > 5 * 60000)) doSync(true); };
+  App.pull = App.pull || {}; App.pull.hr = () => { if (!HR.hasSession()) return null; return doSync(false); };
   if (HR.hasSession()) applyBg();
   window.hrOpenEmp = openEmp; window.hrOpenDay = openDay;
   window.hrPhone = phoneInfo; window.hrCompose = openCompose;

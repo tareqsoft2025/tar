@@ -744,6 +744,7 @@
   }
 
   /* ---------- التشغيل ---------- */
+  App.pull = App.pull || {}; App.pull.mgmt = () => (connected() ? refresh(false) : null);
   App.screens.mgmt = () => {
     if (!D) draw(); else draw();
     if (connected()) refresh(!!D);
