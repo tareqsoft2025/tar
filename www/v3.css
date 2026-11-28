@@ -118,3 +118,53 @@ html:has(#tab-times.active),body:has(#tab-times.active){overflow:hidden;height:1
 #tab-more .hub-card.ag-hub small{display:none}
 #tab-more .hub-card.ag-hub b{margin:0}
 #tab-more .hub-card .hub-ic,#tab-more .hub-card.ag-hub .hub-ic{width:42px;height:42px;flex:none;border-radius:14px;display:grid;place-items:center}
+
+/* ===== الموارد البشرية: ترويسة ثابتة + لوحة اليوم مضغوطة في شاشة واحدة ===== */
+#tab-hr .head-row{position:sticky;top:0;z-index:6;padding:6px 0;margin:0 0 4px;background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#tab-hr .hr2-nav{position:sticky;top:58px;z-index:5}
+#tab-hr .hr-acc{display:none}
+#tab-hr[data-t="set"] .hr-acc{display:flex}
+#tab-hr[data-t="dash"] .hr2-search,#tab-hr[data-t="dash"] .hr3-act{display:none}
+#tab-hr[data-t="dash"] .hr-view{display:flex;flex-direction:column;gap:clamp(6px,1.2dvh,10px)}
+#tab-hr[data-t="dash"] .hr-view>*{margin-top:0;margin-bottom:0}
+#tab-hr[data-t="dash"] .hr-day{padding:0;gap:8px}
+#tab-hr[data-t="dash"] .hr-dayt small{display:none}
+#tab-hr[data-t="dash"] .hr5-hero{padding:14px 16px;border-radius:22px}
+#tab-hr[data-t="dash"] .hr5-hero .big{font-size:2.5rem;line-height:1.1}
+#tab-hr[data-t="dash"] .hr5-hero small{font-size:.75rem}
+#tab-hr[data-t="dash"] .hr5-lg{gap:4px 10px;font-size:.6875rem}
+#tab-hr[data-t="dash"] .hr3-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#tab-hr[data-t="dash"] .hr3-k{padding:8px 2px;border-radius:14px;min-height:0}
+#tab-hr[data-t="dash"] .hr3-k b{font-size:1.125rem}
+#tab-hr[data-t="dash"] .hr3-k small{font-size:.5938rem;white-space:normal;line-height:1.2}
+#tab-hr[data-t="dash"] .hr3-ki{display:none}
+#tab-hr[data-t="dash"] .hr-sec{margin:2px 0 0}
+#tab-hr[data-t="dash"] .hr2-attn{display:grid;gap:6px}
+#tab-hr[data-t="dash"] .hr2-attn:not(.open) .hr2-ac:nth-child(n+4){display:none}
+#tab-hr[data-t="dash"] .hr2-ac{padding:8px 10px;min-height:0}
+@media (max-height:780px){#tab-hr[data-t="dash"] .hr2-attn:not(.open) .hr2-ac:nth-child(n+3){display:none}}
+.hr-allb,.hr-resttog{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:9px;border-radius:14px;font-size:.8125rem;color:var(--gold);background:var(--card);border:1px dashed var(--line)}
+.hr-allb .ic,.hr-resttog .ic{width:16px;height:16px;transform:rotate(-90deg);transition:transform .25s}
+.hr-resttog.open .ic{transform:rotate(90deg)}
+.hr-rest{display:block}
+#tab-hr[data-t="dash"] .hr3-kpi{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#tab-hr[data-t="dash"] .hr5-lg{display:none}
+#tab-hr[data-t="dash"] .hr5-hero{padding:10px 16px}
+#tab-hr[data-t="dash"] .hr5-hero .big{font-size:2.125rem}
+#tab-hr[data-t="dash"] .hr-day{display:flex;align-items:center;justify-content:space-between}
+#tab-hr[data-t="dash"] .hr-dayt b{font-size:.9375rem;white-space:nowrap}
+#tab-hr[data-t="dash"] .hr-day button{min-height:36px;padding:4px 12px;font-size:.8125rem}
+#tab-hr[data-t="dash"] .hr3-bar{margin:0}
+#tab-hr[data-t="dash"] .hr3-kpi{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:5px}
+#tab-hr[data-t="dash"] .hr3-k{padding:7px 1px}
+#tab-hr[data-t="dash"] .hr3-k small{font-size:.5625rem}
+#tab-hr[data-t="dash"] .hr-day button span{display:none}
+#tab-hr[data-t="dash"] .hr-day button{width:40px;padding:0;justify-content:center}
+#tab-hr[data-t="dash"] .hr-day{justify-content:flex-start}
+#tab-hr[data-t="dash"] .hr-dayt{flex:1;min-width:0}
+html,body{overflow-x:hidden}
+#tab-hr[data-t="dash"] .hr3-bar{display:none}
+#tab-hr[data-t="dash"] .hr5-seg{display:none}
+#tab-hr .head-row{gap:8px}
+#tab-hr .head-row h1{font-size:1.25rem;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#tab-hr .head-row .icon-btn{width:40px;height:40px;flex:none}
