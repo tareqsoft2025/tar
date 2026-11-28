@@ -557,6 +557,31 @@
     ];
   }
 
+  /* ---------- بلا تسجيل الشهري: سجل كامل لأيام الشهر التي لم يُسجَّل فيها حضور ولا إجازة ولا مهمة ---------- */
+  // ← { ym, rows:[{name,org,dept,pos,count,items:[{ds}]}], unsynced:[ds], days }
+  function absentMonth(ym, opt) {
+    opt = opt || {};
+    const ex = opt.exclude || new Set(), M = window.HRReview.month(ym, (e) => !ex.has(String(e.id)) && (!opt.filter || opt.filter(e)));
+    const rows = M.list.map((E) => {
+      const items = Object.values(E.d).filter((r) => r.status === 'absent' && !r.holidayWork && !r.weekend && !(r.mission && r.mission.length) && !(r.personal && r.personal.length))
+        .sort((a, b) => a.ds.localeCompare(b.ds)).map((r) => ({ ds: r.ds }));
+      return { name: E.e.name, org: E.e.org, dept: E.e.dept || '', pos: E.e.pos || '', count: items.length, items };
+    }).filter((r) => r.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ar'));
+    return { ym, rows, unsynced: M.unsynced || [], workDays: M.workDays, last: M.last };
+  }
+  function sheetsAbsentMonth(A, opt) {
+    opt = opt || {}; const P = opt.pre ? opt.pre + ' - ' : '';
+    const tot = A.rows.reduce((a, r) => a + r.count, 0);
+    const sub = `${mName(A.ym)}  ·  ${A.rows.length} موظف بلا تسجيل في ${tot} يوم من ${A.workDays || 0} يوم دوام${A.unsynced.length ? '  ·  ' + A.unsynced.length + ' يوم غير مزامَن (الأرقام ناقصة)' : ''}  ·  لكل موظف مجموعة تبدأ باسمه، ويمكن فلترة عمود «الاسم»`;
+    const det = [], rowSt = []; let n = 0;
+    A.rows.forEach((r) => {
+      det.push(['', r.name, r.org, r.dept, 'الإجمالي', r.count + ' يوم', '']); rowSt.push('sub');
+      r.items.forEach((it) => { det.push([++n, r.name, r.org, r.dept, it.ds, DAYN[Tracker.dowOf(it.ds)], 'بلا تسجيل ولا إجازة ولا مهمة']); rowSt.push('late'); });
+    });
+    if (!det.length) det.push(['', 'لا أيام بلا تسجيل ✔', '', '', '', '', '']);
+    return [{ name: P + 'بلا تسجيل الشهري', title: `سجل بلا تسجيل · ${mName(A.ym)}`, subtitle: sub, tab: 'FFC0392B', widths: [6, 38, 10, 24, 16, 14, 34], rows: [['#', 'الاسم', 'السلم', 'القسم', 'التاريخ', 'اليوم', 'الحالة']].concat(det), rowSt, foot: ['', `الإجمالي: ${A.rows.length} موظف`, '', '', '', `${tot} يوم`, ''] }];
+  }
+
   /* ---------- الطلبات: اليوم + الشهر حتى اليوم (مغادرات، إجازات، مهام) ---------- */
   // opt = { filter(e), exclude:Set, leaveLbl(n), rqStatus(st) } ← { today:[row], month:[row], ds, from }
   function requestsOf(opt) {
@@ -615,7 +640,7 @@
   const SHEET_KEYS = [
     ['att', 'الحضور', /^الحضور$/], ['late', 'المتأخرون (اليوم)', /^المتأخرون$/], ['leave', 'الإجازات', /^الإجازات$/], ['mis', 'المهام والمغادرات', /^المهام والمغادرات$/],
     ['unreg', 'بلا تسجيل', /^بلا تسجيل$/], ['excl', 'المستثنون', /^المستثنون$/], ['sum', 'الملخص', /^ملخص$/],
-    ['lm', 'التأخر الشهري وتفاصيله', /^(التأخر الشهري|تفاصيل التأخير)$/], ['rqT', 'الطلبات اليوم', /^الطلبات اليوم$/], ['rqM', 'طلبات الشهر', /^طلبات الشهر$/],
+    ['um', 'بلا تسجيل (سجل الشهر)', /^بلا تسجيل الشهري$/], ['lm', 'التأخر الشهري وتفاصيله', /^(التأخر الشهري|تفاصيل التأخير)$/], ['rqT', 'الطلبات اليوم', /^الطلبات اليوم$/], ['rqM', 'طلبات الشهر', /^طلبات الشهر$/],
     ['wkC', 'ساعات الأسبوع الحالي', /^ساعات الأسبوع الحالي$/], ['wkP', 'ساعات الأسبوع السابق', /^ساعات الأسبوع السابق$/]
   ];
   const keyOfSheet = (sh) => { const n = String(sh.name || '').replace(/^(PEF|HHO) - /, ''); const k = SHEET_KEYS.find(([, , re]) => re.test(n)); return k ? k[0] : null; };
@@ -625,5 +650,5 @@
   const TABS = [[/حضور|الحضور/, 'FF1D5A4B'], [/متأخر/, 'FFC0392B'], [/إجاز/, 'FF2A68AD'], [/مهام|مغادر/, 'FF7446A8'], [/بلا تسجيل/, 'FFB4690E'], [/مستثن/, 'FF6B7B8C'], [/ملخص|أسبوعي/, 'FF8F6B1C']];
   const xlsxOf = (sheets, meta) => { const jm = jobMap(); sheets = sheets.map((sh) => addJobCols(sh, jm)); sheets.forEach((sh) => { if (!sh.tab) { const t = TABS.find(([re]) => re.test(sh.name)); if (t) sh.tab = t[1]; } }); return window.HRXlsx.build(sheets, meta); };
 
-  window.HRReport = { range, build, toText, toCanvas, daily, dailyText, dailyCanvas, detail, detailPages, pdfOf, toB64, loadLetterhead, sheetsDetail, sheetsSummary, sheetsWeekly, weekHours, sheetsWeekHours, lateMonth, sheetsLateMonth, mName, requestsOf, sheetsRequests, SHEET_KEYS, pickSheets, xlsxOf };
+  window.HRReport = { range, build, toText, toCanvas, daily, dailyText, dailyCanvas, detail, detailPages, pdfOf, toB64, loadLetterhead, sheetsDetail, sheetsSummary, sheetsWeekly, weekHours, sheetsWeekHours, lateMonth, sheetsLateMonth, absentMonth, sheetsAbsentMonth, mName, requestsOf, sheetsRequests, SHEET_KEYS, pickSheets, xlsxOf };
 })();
