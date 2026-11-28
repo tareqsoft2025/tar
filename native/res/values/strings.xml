@@ -3,4 +3,12 @@
     <string name="app_name">مواقيت الصلاة</string>
     <string name="widget_desc">الصلاة القادمة والعدّ التنازلي وأوقات اليوم</string>
     <string name="wa_access_desc">يضغط زر «إرسال» في واتساب بعد أن يفتح التطبيق المحادثة بالتقرير، لإرسال التقارير تلقائياً إلى رقم تحدده أنت. لا يقرأ محادثاتك ولا يعمل إلا خلال إرسال يطلبه التطبيق.</string>
+    <string name="sc_unreg">بلا تسجيل</string>
+    <string name="sc_unreg_long">الموظفون بلا تسجيل</string>
+    <string name="sc_export">تقرير اليوم</string>
+    <string name="sc_export_long">تصدير تقرير الحضور Excel</string>
+    <string name="sc_req">الطلبات</string>
+    <string name="sc_req_long">الطلبات قيد الاعتماد</string>
+    <string name="sc_act">الإجراءات</string>
+    <string name="sc_act_long">الإجراءات حسب السياسة</string>
 </resources>

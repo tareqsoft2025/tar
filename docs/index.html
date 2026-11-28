@@ -11,6 +11,7 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>مواقيت الصلاة - فلسطين</title>
+<script>window.__errs=[];(function(){function p(m){try{window.__errs.push((new Date().toISOString().slice(11,19))+' '+String(m).slice(0,240));if(window.__errs.length>40)window.__errs.shift()}catch(e){}}addEventListener('error',function(e){p((e.message||'error')+' @'+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});addEventListener('unhandledrejection',function(e){p('promise: '+(e.reason&&e.reason.message||e.reason))})})()</script>
 <script>try{var t=JSON.parse(localStorage.getItem('theme')),v2=localStorage.getItem('designV2');var dk=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches,s=localStorage.getItem('designV4')?(t==='auto'?(JSON.parse(localStorage.getItem('skyLast'))||'dhuhr'):t==='sys'?(dk?'dsd':'ds'):t):(dk?'dsd':'ds');document.documentElement.setAttribute('data-theme',s)}catch(e){document.documentElement.setAttribute('data-theme','ds')}</script>
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="style.css">
@@ -210,7 +211,7 @@
         <h1 id="gregorian" class="date-h"></h1>
       </div>
       <div class="tb-left">
-        <button id="bellBtn" class="icon-btn bell-main" type="button" aria-label="تفعيل التنبيهات"><svg class="ic"><use href="#i-bell"/></svg></button>
+        <div class="tb-acts"><button id="gsBtn" class="icon-btn bell-main" type="button" aria-label="بحث شامل"><svg class="ic"><use href="#i-search"/></svg></button><button id="bellBtn" class="icon-btn bell-main" type="button" aria-label="تفعيل التنبيهات"><svg class="ic"><use href="#i-bell"/></svg></button></div>
         <div class="ayah" id="ayah"><small id="ayah1"></small><b id="ayah2"></b><i></i></div>
       </div>
     </div>
@@ -769,6 +770,7 @@
 <script src="hr-policy.js"></script>
 <script src="hr-auto.js"></script>
 <script src="hr.js"></script>
+<script src="tools.js"></script>
 <script src="mgmt.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 {
-  "versionCode": 126,
-  "versionName": "8.80",
-  "notes": "تنبيهات استباقية وسجل إجراءات وتقارير الالتزام وملخص أسبوعي واختبارات آلية",
-  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-126.apk"
+  "versionCode": 128,
+  "versionName": "8.81",
+  "notes": "بحث شامل وزر رجوع صحيح ونسخة احتياطية مشفرة وإبلاغ عن مشكلة واختصارات أيقونة التطبيق",
+  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-128.apk"
 }

@@ -632,6 +632,11 @@
     const [tab, arg] = String(spec).split(':');
     stack.length = 0;
     if (tab === 'azkar' && arg && window.setAzkarMode) window.setAzkarMode(arg);
+    if (tab === 'hr' && arg) {   // اختصارات أيقونة التطبيق: hr:unreg | hr:export | hr:lv | hr:act
+      showTab('hr', { push: false });
+      setTimeout(() => { if (arg === 'export') window.hrExport && window.hrExport(); else window.hrGoTab && window.hrGoTab(arg); }, 200);
+      return;
+    }
     showTab(tab, { push: false });
     if (PARENT[tab]) { stack.push(PARENT[tab]); }
   };
