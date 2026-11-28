@@ -59,7 +59,7 @@
     });
   }
   function head() {
-    const f = curF(); $('mlTitle').textContent = nameOf(f); $('mlSub').textContent = f.unseen ? f.unseen + ' غير مقروءة' : (total ? total + ' رسالة' : '');
+    const f = curF(); $('mlTitle').textContent = nameOf(f); $('mlSub').textContent = (f.unseen ? f.unseen + ' غير مقروءة' : (total ? total + ' رسالة' : '')) + (offlineView ? ' · بدون اتصال' : '');
   }
   $('mlMenu').onclick = () => { $('mlDrawer').hidden = false; drawFolders(); };
   $('mlDrawer').querySelectorAll('[data-close]').forEach((x) => { x.onclick = () => { $('mlDrawer').hidden = true; }; });
@@ -76,7 +76,7 @@
       const who = sentLike ? ('إلى: ' + (m.to || '').replace(/<[^>]*>/g, '').trim()) : m.from;
       const row = el('div', 'mail-row' + (m.seen ? '' : ' unread') + (sel.has(m.uid) ? ' sel' : ''), `<span class="mail-av" style="background:${colorOf(m.fromAddr || m.from)}">${sel.has(m.uid) ? '✓' : esc(initial(m.from))}</span>
         <div class="mail-mid"><div class="mail-l1"><b>${esc(who)}</b><small>${esc(shortDate(m.ts))}</small></div><div class="mail-l2">${m.answered ? '↩ ' : ''}${esc(m.subject || '(بلا موضوع)')}</div></div>
-        <div class="mail-ic">${m.flag ? '<span class="fl">⚑</span>' : ''}${m.att ? '<span>' + SVI('M21 11l-8.500 8.500a5 5 0 01-7-7L14 4a3.500 3.500 0 015 5l-8.500 8.500a2 2 0 01-3-3L15 7') + '</span>' : ''}</div>`);
+        <div class="mail-ic">${m.flag ? '<span class="fl">⚑</span>' : ''}${savedSet.has(cur + '|' + m.uid) ? '<span class="sv" title="محفوظة للعمل بدون إنترنت">' + SVI('M5 12.500l4.500 4.500L19 7.500') + '</span>' : ''}${m.att ? '<span>' + SVI('M21 11l-8.500 8.500a5 5 0 01-7-7L14 4a3.500 3.500 0 015 5l-8.500 8.500a2 2 0 01-3-3L15 7') + '</span>' : ''}</div>`);
       let timer = null, long = false;
       row.addEventListener('touchstart', () => { long = false; timer = setTimeout(() => { long = true; toggleSel(m.uid); }, 450); }, { passive: true });
       row.addEventListener('touchend', () => clearTimeout(timer)); row.addEventListener('touchmove', () => clearTimeout(timer), { passive: true });
@@ -122,12 +122,50 @@
     if (!folders.length) { folders = store.get('mailFoldersC', []); }
     const r = await op({ op: 'list', folder: cur, offset, size: PAGE, q: query, unseen: filter === 'unseen' });
     $('mlRefresh').classList.remove('spin'); loading = false;
-    if (!r.ok) { toast('✗ ' + r.err); drawList(); return; }
+    if (!r.ok) {
+      const c = store.get(cacheKey(), null);
+      if (c && c.items && c.items.length) { items = c.items; total = c.total; offlineView = true; toast('تعذّر الاتصال — تُعرض الرسائل المحفوظة على الجوال'); } else toast('✗ ' + r.err);
+      drawList(); head(); return;
+    }
+    offlineView = false;
     total = r.total; items = reset || offset === 0 ? r.items : items.concat(r.items.filter((x) => !items.some((y) => y.uid === x.uid)));
     if (!query && filter === 'all' && offset === 0) store.set(cacheKey(), { items: items.slice(0, PAGE), total });
     drawList();
     if (reset && !folders.length) loadFolders();
   }
+  let dlBusy = false, dlStop = false;
+  async function downloadAll(limit) {
+    if (dlBusy) { dlStop = true; toast('جارٍ إيقاف التنزيل…'); return; }
+    dlBusy = true; dlStop = false; const folder = cur; $('mlDl').classList.add('spin');
+    const bar = el('div', 'ds-offline mail-dlbar', '<span id="dlT">جارٍ تجهيز القائمة…</span><button type="button" id="dlX" class="chip sm">إيقاف</button>'); bar.style.cssText = 'position:static;padding-top:12px'; $('tab-mail').insertBefore(bar, $('mlSearchRow'));
+    $('dlX').onclick = () => { dlStop = true; };
+    try {
+      let list = [], off = 0, tot = 0;
+      while (list.length < limit && !dlStop) {
+        const r = await op({ op: 'list', folder, offset: off, size: 50, q: '', unseen: false });
+        if (!r.ok) { toast('✗ ' + r.err); break; }
+        tot = r.total; list = list.concat(r.items); off += r.items.length;
+        $('dlT').textContent = `جارٍ جلب القائمة… ${list.length}`;
+        if (!r.items.length || list.length >= r.total) break;
+      }
+      list = list.slice(0, limit);
+      if (list.length) store.set('mailC_' + folder, { items: list.slice(0, 300), total: tot });
+      await loadSaved();
+      const todo = list.filter((x) => !savedSet.has(folder + '|' + x.uid)); let n = 0, bad = 0;
+      for (const x of todo) {
+        if (dlStop) break;
+        $('dlT').textContent = `تنزيل الرسائل ${n + 1} من ${todo.length}`;
+        const r = await op({ op: 'get', folder, uid: x.uid });
+        if (r.ok) { await mSave(folder, x.uid, r); n++; } else { bad++; if (bad >= 3) { toast('✗ ' + r.err); break; } }
+      }
+      toast(dlStop ? `تم إيقاف التنزيل — حُفظت ${n} رسالة` : `تم حفظ ${n} رسالة للعمل بدون إنترنت${bad ? ' (تعذّر ' + bad + ')' : ''}`);
+    } finally { dlBusy = false; dlStop = false; $('mlDl').classList.remove('spin'); bar.remove(); await loadSaved(); if (cur === folder) drawList(); }
+  }
+  $('mlDl').onclick = async () => {
+    if (dlBusy) { dlStop = true; return; }
+    const k = await menu([['50', 'آخر 50 رسالة'], ['100', 'آخر 100 رسالة'], ['300', 'آخر 300 رسالة'], ['1000', 'حتى 1000 رسالة']]);
+    if (k) downloadAll(+k);
+  };
   $('mlMore').onclick = () => { offset = items.length; load(false); };
   $('mlRefresh').onclick = () => { loadFolders(); load(true); };
   $('mlSet').onclick = () => window.openMailSettings && window.openMailSettings(null);
@@ -151,13 +189,26 @@
     });
     return { html: d.body.innerHTML, blocked };
   }
+  // يحدَّد لون نص الرسالة من سطوع خلفية الثيم الحالية (الثيمات الجديدة: ds فاتح وdsd داكن وغيرها)
+  const isDarkTheme = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); const x = /^#?([0-9a-f]{6})$/i.exec(v); if (!x) return false; const n = parseInt(x[1], 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) < 128; };
+  /* ---------- الحفظ للعمل بدون إنترنت (IndexedDB) ---------- */
+  const dbp = new Promise((res) => { try { const r = indexedDB.open('mailbox', 1); r.onupgradeneeded = () => { r.result.createObjectStore('msgs', { keyPath: 'k' }); }; r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } });
+  const memM = {}; let savedSet = new Set(), offlineView = false;
+  const mKey = (folder, uid) => (cfg().user || '') + '|' + folder + '|' + uid;
+  async function mSave(folder, uid, r) { const db = await dbp, rec = { k: mKey(folder, uid), folder, uid, at: Date.now(), m: r }; savedSet.add(folder + '|' + uid); if (!db) { memM[rec.k] = rec; return; } await new Promise((res) => { try { const tx = db.transaction('msgs', 'readwrite'); tx.objectStore('msgs').put(rec); tx.oncomplete = res; tx.onerror = res; } catch (e) { res(); } }); }
+  async function mLoad(folder, uid) { const db = await dbp, k = mKey(folder, uid); if (!db) return memM[k] ? memM[k].m : null; return new Promise((res) => { try { const q = db.transaction('msgs').objectStore('msgs').get(k); q.onsuccess = () => res(q.result ? q.result.m : null); q.onerror = () => res(null); } catch (e) { res(null); } }); }
+  async function loadSaved() { const db = await dbp, pre = (cfg().user || '') + '|'; let keys = []; if (!db) keys = Object.keys(memM); else keys = await new Promise((res) => { try { const q = db.transaction('msgs').objectStore('msgs').getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch (e) { res([]); } }); savedSet = new Set(keys.filter((k) => k.startsWith(pre)).map((k) => k.slice(pre.length))); }
   let msg = null, msgRef = null, allowImg = false;
   async function openMsg(m) {
     const ov = $('mlRead') || (() => { const o = el('div', 'mail-read'); o.id = 'mlRead'; document.body.appendChild(o); return o; })();
     ov.hidden = false; ov.innerHTML = `<div class="mr-top"><button class="icon-btn" id="mrBack" type="button"><svg class="ic"><use href="#i-back"/></svg></button><b>جارٍ فتح الرسالة…</b></div>`;
     $('mrBack').onclick = () => { ov.hidden = true; };
-    const r = await op({ op: 'get', folder: cur, uid: m.uid });
-    if (!r.ok) { ov.querySelector('b').textContent = '✗ ' + r.err; return; }
+    let r = await mLoad(cur, m.uid);
+    if (!r) {
+      r = await op({ op: 'get', folder: cur, uid: m.uid });
+      if (!r.ok) { ov.querySelector('b').textContent = '✗ ' + (navigator.onLine === false ? 'هذه الرسالة غير محفوظة للعمل بدون إنترنت' : r.err); return; }
+      mSave(cur, m.uid, r);
+    }
     msg = r; msgRef = m; allowImg = false; renderRead(ov);
     if (!m.seen) { m.seen = true; drawList(); op({ op: 'flag', folder: cur, uids: [m.uid], add: true, flag: '\\Seen' }).then(() => loadFolders()); }
   }
@@ -165,14 +216,14 @@
     const m = msg, f = curF(), body = m.html ? sanitize(m.html, allowImg) : { html: `<div style="white-space:pre-wrap;direction:auto">${esc(m.text)}</div>`, blocked: 0 };
     const to = m.to ? `<div class="mr-meta"><small>إلى:</small> ${esc(m.to)}</div>` : '', cc = m.cc ? `<div class="mr-meta"><small>نسخة:</small> ${esc(m.cc)}</div>` : '';
     ov.innerHTML = `<div class="mr-top"><button class="icon-btn" id="mrBack" type="button"><svg class="ic"><use href="#i-back"/></svg></button><div class="mr-acts">
-        <button data-a="reply" title="رد">↩</button><button data-a="replyall" title="رد على الكل">↩↩</button><button data-a="fwd" title="توجيه">➡</button><button data-a="del" title="حذف">🗑</button><button data-a="more" title="المزيد">⋯</button></div></div>
+        <button data-a="reply" title="رد" aria-label="رد">${SVI('M9 14L4 9l5-5M4 9h10a6 6 0 016 6v3')}</button><button data-a="replyall" title="رد على الكل" aria-label="رد على الكل">${SVI('M7 14L2 9l5-5M12 14L7 9l5-5M7 9h8a6 6 0 016 6v3')}</button><button data-a="fwd" title="توجيه" aria-label="توجيه">${SVI('M15 14l5-5-5-5M20 9H10a6 6 0 00-6 6v3')}</button><button data-a="del" title="حذف" aria-label="حذف">${SVI('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3')}</button><button data-a="more" title="المزيد" aria-label="المزيد">${SVI('M12 5h.01M12 12h.01M12 19h.01')}</button></div></div>
       <div class="mr-body"><h2>${esc(m.subject || '(بلا موضوع)')}</h2>
       <div class="mr-from"><span class="mail-av" style="background:${colorOf(m.from)}">${esc(initial(m.from))}</span><div><b>${esc(m.from.replace(/<[^>]*>/g, '').replace(/"/g, ''))}</b><small>${esc(emailsOf(m.from)[0] || '')}</small><small>${esc(m.ts ? fullFmt.format(new Date(m.ts)) : '')}</small></div></div>${to}${cc}
       ${m.atts.length ? `<div class="mr-atts">${m.atts.map((a) => `<button type="button" data-att="${a.idx}">${esc(a.name)} <small>${Math.max(1, Math.round(a.size / 1024))} ك.ب</small></button>`).join('')}</div>` : ''}
       ${body.blocked ? `<div class="mr-warn">تم حجب ${body.blocked} صورة خارجية لحمايتك. <button type="button" id="mrImg">عرض الصور</button></div>` : ''}
       <iframe id="mrFrame" class="mr-frame" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe></div>`;
     $('mrBack').onclick = () => { ov.hidden = true; };
-    const fr = $('mrFrame'), dark = document.documentElement.getAttribute('data-theme') !== 'eco' && document.documentElement.getAttribute('data-theme') !== 'light';
+    const fr = $('mrFrame'), dark = isDarkTheme();
     fr.srcdoc = `<!doctype html><html dir="auto"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:6px;font:15px/1.7 sans-serif;word-break:break-word;color:${dark ? '#eee' : '#14211C'};background:transparent}img{max-width:100%;height:auto}table{max-width:100%}a{color:#4F8EF7}blockquote{margin:6px 0;padding-inline-start:10px;border-inline-start:3px solid #999}pre{white-space:pre-wrap}</style><body>${body.html}</body></html>`;
     fr.onload = () => {
       try {
@@ -269,7 +320,7 @@
   window.mailCompose = compose;
 
   /* ---------- الدخول للشاشة ---------- */
-  function enter() { syncChips(); if (!folders.length) folders = store.get('mailFoldersC', []); load(true); if (configured()) loadFolders(); }
+  function enter() { loadSaved().then(() => { if (App.isActive('mail')) drawList(); }); syncChips(); if (!folders.length) folders = store.get('mailFoldersC', []); load(true); if (configured()) loadFolders(); }
   App.screens.mail = () => enter();
   App.pull = App.pull || {}; App.pull.mail = () => Promise.all([load(true), configured() ? loadFolders() : null]);
   $('mailBar') && ($('mailBar').onclick = () => go('mail'));

@@ -569,17 +569,38 @@
     }).filter((r) => r.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ar'));
     return { ym, rows, unsynced: M.unsynced || [], workDays: M.workDays, last: M.last, holidays: M.holidays || [] };
   }
+  // بلا تسجيل لفترة مخصّصة (من/إلى): الأيام التي لا حضور فيها ولا إجازة ولا مهمة ولا مغادرة، دون العطل الأسبوعية والرسمية
+  function absentRange(from, to, opt) {
+    opt = opt || {}; const ex = opt.exclude || new Set(), emps = {}, unsynced = [], hol = [], T = dayStr(); let workDays = 0;
+    if (to > T) to = T;
+    for (let ds = from, i = 0; ds <= to && i < 400; ds = addDays(ds, 1), i++) {
+      const rep = HR.dayReport(ds);
+      if (rep.holiday) hol.push({ ds, name: rep.holiday });
+      if (!rep.synced) { if (!rep.weekend) unsynced.push(ds); continue; }
+      if (rep.weekend) continue;
+      workDays++;
+      rep.rows.forEach((r) => {
+        if (ex.has(String(r.e.id)) || (opt.filter && !opt.filter(r.e)) || r.status !== 'absent') return;
+        if ((r.reqs || []).some((q) => q.kind === 'mission' || q.kind === 'hourly')) return;
+        (emps[r.e.id] = emps[r.e.id] || { e: r.e, items: [] }).items.push({ ds });
+      });
+    }
+    const rows = Object.values(emps).map((E) => ({ id: E.e.id, name: E.e.name, org: E.e.org, dept: E.e.dept || '', pos: E.e.pos || '', count: E.items.length, items: E.items }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ar'));
+    return { from, to, label: `من ${from} إلى ${to}`, rows, unsynced, workDays, holidays: hol };
+  }
   function sheetsAbsentMonth(A, opt) {
     opt = opt || {}; const P = opt.pre ? opt.pre + ' - ' : '';
     const tot = A.rows.reduce((a, r) => a + r.count, 0);
-    const sub = `${mName(A.ym)}  ·  ${A.rows.length} موظف بلا تسجيل في ${tot} يوم من ${A.workDays || 0} يوم دوام${A.unsynced.length ? '  ·  ' + A.unsynced.length + ' يوم غير مزامَن (الأرقام ناقصة)' : ''}  ${A.holidays && A.holidays.length ? '·  مستثنى ' + A.holidays.length + ' يوم عطلة رسمية (' + A.holidays.map((h) => h.ds.slice(8) + (h.name && h.name !== 'عطلة رسمية' ? ' ' + h.name : '')).join('، ') + ')  ' : ''} ·  لكل موظف مجموعة تبدأ باسمه، ويمكن فلترة عمود «الاسم»`;
+    const LAB = A.label || mName(A.ym);
+    const sub = `${LAB}  ·  ${A.rows.length} موظف بلا تسجيل في ${tot} يوم من ${A.workDays || 0} يوم دوام${A.unsynced.length ? '  ·  ' + A.unsynced.length + ' يوم غير مزامَن (الأرقام ناقصة)' : ''}  ${A.holidays && A.holidays.length ? '·  مستثنى ' + A.holidays.length + ' يوم عطلة رسمية (' + A.holidays.map((h) => h.ds.slice(8) + (h.name && h.name !== 'عطلة رسمية' ? ' ' + h.name : '')).join('، ') + ')  ' : ''} ·  لكل موظف مجموعة تبدأ باسمه، ويمكن فلترة عمود «الاسم»`;
     const det = [], rowSt = []; let n = 0;
     A.rows.forEach((r) => {
       det.push(['', r.name, r.org, r.dept, 'الإجمالي', r.count + ' يوم', '']); rowSt.push('sub');
       r.items.forEach((it) => { det.push([++n, r.name, r.org, r.dept, it.ds, DAYN[Tracker.dowOf(it.ds)], 'بلا تسجيل ولا إجازة ولا مهمة']); rowSt.push('late'); });
     });
     if (!det.length) det.push(['', 'لا أيام بلا تسجيل ✔', '', '', '', '', '']);
-    return [{ name: P + 'بلا تسجيل الشهري', title: `سجل بلا تسجيل · ${mName(A.ym)}`, subtitle: sub, tab: 'FFC0392B', widths: [6, 38, 10, 24, 16, 14, 34], rows: [['#', 'الاسم', 'السلم', 'القسم', 'التاريخ', 'اليوم', 'الحالة']].concat(det), rowSt, foot: ['', `الإجمالي: ${A.rows.length} موظف`, '', '', '', `${tot} يوم`, ''] }];
+    return [{ name: P + 'بلا تسجيل الشهري', title: `سجل بلا تسجيل · ${LAB}`, subtitle: sub, tab: 'FFC0392B', widths: [6, 38, 10, 24, 16, 14, 34], rows: [['#', 'الاسم', 'السلم', 'القسم', 'التاريخ', 'اليوم', 'الحالة']].concat(det), rowSt, foot: ['', `الإجمالي: ${A.rows.length} موظف`, '', '', '', `${tot} يوم`, ''] }];
   }
 
   /* ---------- الطلبات: اليوم + الشهر حتى اليوم (مغادرات، إجازات، مهام) ---------- */
@@ -650,5 +671,5 @@
   const TABS = [[/حضور|الحضور/, 'FF1D5A4B'], [/متأخر/, 'FFC0392B'], [/إجاز/, 'FF2A68AD'], [/مهام|مغادر/, 'FF7446A8'], [/بلا تسجيل/, 'FFB4690E'], [/مستثن/, 'FF6B7B8C'], [/ملخص|أسبوعي/, 'FF8F6B1C']];
   const xlsxOf = (sheets, meta) => { const jm = jobMap(); sheets = sheets.map((sh) => addJobCols(sh, jm)); sheets.forEach((sh) => { if (!sh.tab) { const t = TABS.find(([re]) => re.test(sh.name)); if (t) sh.tab = t[1]; } }); return window.HRXlsx.build(sheets, meta); };
 
-  window.HRReport = { range, build, toText, toCanvas, daily, dailyText, dailyCanvas, detail, detailPages, pdfOf, toB64, loadLetterhead, sheetsDetail, sheetsSummary, sheetsWeekly, weekHours, sheetsWeekHours, lateMonth, sheetsLateMonth, absentMonth, sheetsAbsentMonth, mName, requestsOf, sheetsRequests, SHEET_KEYS, pickSheets, xlsxOf };
+  window.HRReport = { range, build, toText, toCanvas, daily, dailyText, dailyCanvas, detail, detailPages, pdfOf, toB64, loadLetterhead, sheetsDetail, sheetsSummary, sheetsWeekly, weekHours, sheetsWeekHours, lateMonth, sheetsLateMonth, absentMonth, absentRange, sheetsAbsentMonth, mName, requestsOf, sheetsRequests, SHEET_KEYS, pickSheets, xlsxOf };
 })();

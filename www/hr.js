@@ -57,7 +57,7 @@
       box.appendChild(pb);
     }
     // خمسة أقسام ثابتة، وتحتها شرائح فرعية لقسم التقارير
-    const secOf = () => tab === 'dash' ? 'today' : tab === 'act' ? 'act' : tab === 'emp' ? 'team' : (tab === 'set' || tab === 'rev') ? 'more' : (tab === 'lv' && f.lv === 'req') ? 'req' : 'rep';
+    const secOf = () => tab === 'dash' ? 'today' : tab === 'act' ? 'act' : tab === 'emp' ? 'team' : (tab === 'set' || tab === 'rev') ? 'more' : tab === 'unreg' ? 'team' : (tab === 'lv' && f.lv === 'req') ? 'req' : 'rep';
     const pend = pendingReqs().length;
     const nav = el('div', 'hr2-nav');
     [['today', 'اليوم', 'grid', () => { tab = 'dash'; }], ['team', 'الفريق', 'users', () => { tab = 'emp'; }], ['req', 'الطلبات', 'inbox', () => { tab = 'lv'; f.lv = 'req'; }],
@@ -85,7 +85,7 @@
     const tabEl = document.getElementById('tab-hr'); if (tabEl) tabEl.dataset.t = tab;
     if (tab !== 'rev') revOpen = 0;
     if (!meta.lastSync && tab !== 'set') { renderFirst(body); return; }
-    ({ act: renderAct, dash: renderDash, sites: renderSites, att: renderAtt, wk: renderWeek, lv: renderLv, emp: renderEmp, con: renderCon, asg: renderAsg, set: renderSet, rev: renderRev }[tab] || renderDash)(body);
+    ({ act: renderAct, dash: renderDash, sites: renderSites, att: renderAtt, wk: renderWeek, lv: renderLv, emp: renderEmp, unreg: renderUnreg, con: renderCon, asg: renderAsg, set: renderSet, rev: renderRev }[tab] || renderDash)(body);
     const on = box.querySelector('.hr-tabs .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
     // زر "تحديد" في شريط أدوات القائمة
     const ts = body.querySelectorAll('.hr-tools');
@@ -1308,6 +1308,55 @@
     }), 'لا نتائج بهذه الفلاتر');
   }
 
+  /* ---------- بلا تسجيل: لا حضور ولا إجازة ولا مهمة، مع فلاتر القسم والسلم والتاريخ من/إلى ---------- */
+  const ur = { dept: 'all', org: 'all', from: '', to: '', open: {} };
+  function renderUnreg(body) {
+    const t = today();
+    if (!ur.from) { ur.from = t.slice(0, 7) + '-01'; ur.to = t; }
+    const ex = repExcl();
+    const depts = [...new Set(HR.employees().filter((e) => e.active !== false).map((e) => e.dept).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+    const top = el('div', 'hr-ur-top', `<button type="button" class="icon-btn flip" id="urBack" aria-label="رجوع إلى الفريق">${icon('chev')}</button><div><b>الموظفون بلا تسجيل</b><small>لا إجازة ولا دوام ولا مهام ولا حضور</small></div>`);
+    body.appendChild(top); $('urBack').onclick = () => { tab = 'emp'; render(); };
+    const fl = el('div', 'hr-ur-f', `
+      <label class="hr-f"><span>القسم</span><select id="urDept"><option value="all">كل الأقسام</option>${depts.map((d) => `<option value="${esc(d)}"${ur.dept === d ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
+      <div class="hr-f"><span>السلم</span><div class="chips hr-fc" id="urOrg">${[['all', 'الكل'], ['PEF', 'PEF'], ['HHO', 'HHO']].map(([v, n]) => `<button type="button" class="chip sm${ur.org === v ? ' on' : ''}" data-v="${v}">${n}</button>`).join('')}</div></div>
+      <div class="hr-ur-dt"><label class="hr-f"><span>من تاريخ</span><input type="date" id="urFrom" value="${ur.from}" max="${t}"></label><label class="hr-f"><span>إلى تاريخ</span><input type="date" id="urTo" value="${ur.to}" max="${t}"></label></div>
+      <div class="chips hr-fc" id="urQ">${[['m0', 'هذا الشهر'], ['m1', 'الشهر الماضي'], ['d7', 'آخر 7 أيام'], ['d30', 'آخر 30 يوماً']].map(([v, n]) => `<button type="button" class="chip sm" data-q="${v}">${n}</button>`).join('')}</div>`);
+    body.appendChild(fl);
+    const setRange = (a, z) => { ur.from = a; ur.to = z; render(); };
+    $('urDept').onchange = (e) => { ur.dept = e.target.value; render(); };
+    $('urOrg').querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { ur.org = b.dataset.v; render(); }; });
+    $('urFrom').onchange = (e) => { if (e.target.value) { ur.from = e.target.value; if (ur.to < ur.from) ur.to = ur.from; render(); } };
+    $('urTo').onchange = (e) => { if (e.target.value) { ur.to = e.target.value; if (ur.from > ur.to) ur.from = ur.to; render(); } };
+    $('urQ').querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => {
+      const q = b.dataset.q, ym = t.slice(0, 7), prev = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5) - 2, 1)), pm = prev.toISOString().slice(0, 7), last = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5) - 1, 0)).toISOString().slice(0, 10);
+      if (q === 'm0') setRange(ym + '-01', t); else if (q === 'm1') setRange(pm + '-01', last); else setRange(addDays(t, q === 'd7' ? -6 : -29), t);
+    }; });
+    const A = HRReport.absentRange(ur.from, ur.to, { exclude: ex, filter: (e) => (ur.dept === 'all' || e.dept === ur.dept) && (ur.org === 'all' || e.org === ur.org) });
+    const tot = A.rows.reduce((a, r) => a + r.count, 0);
+    body.appendChild(el('div', 'hr-ur-sum', `<b class="num">${A.rows.length}</b><span>موظف · <b class="num">${tot}</b> يوم من <b class="num">${A.workDays}</b> يوم دوام${A.holidays.length ? ` · استُثنيت ${A.holidays.length} يوم عطلة رسمية` : ''}</span>`));
+    if (A.unsynced.length) {
+      const w = el('div', 'hr-warnbox', `${icon('alert')}<span>${A.unsynced.length} يوم في الفترة غير مزامَن، فالأرقام ناقصة.</span><button type="button" class="btn-outline" id="urSync">${icon('refresh')}مزامنة</button>`);
+      body.appendChild(w); $('urSync').onclick = async () => { $('urSync').disabled = true; try { await HR.sync(null, { from: ur.from }); } catch (e) { toast(e.message || 'تعذّرت المزامنة'); } render(); };
+    }
+    if (A.rows.length) {
+      const xb = el('button', 'btn-outline wide', `${icon('chart')}<span>تصدير Excel لهذه الفترة</span>`); xb.type = 'button';
+      xb.onclick = () => { const sh = HRReport.sheetsAbsentMonth(A, { org: ur.org === 'all' ? '' : ur.org, pre: ur.org === 'all' ? '' : ur.org }); shareBytes(HRReport.xlsxOf(sh, { title: 'بلا تسجيل ' + A.label }), `hr-unreg-${ur.from}_${ur.to}.xlsx`, XLSX_MIME); };
+      body.appendChild(xb);
+    }
+    const lst = el('div', 'hr-list hr-ur-list');
+    if (!A.rows.length) lst.appendChild(el('div', 'hr2-ok', `${icon('check')}<span>لا أيام بلا تسجيل في هذه الفترة</span>`));
+    A.rows.forEach((r) => {
+      const open = !!ur.open[r.id];
+      const row = el('div', 'hr-ur-row' + (open ? ' open' : ''), `<button type="button" class="hr-ur-h"><span class="hr-ava">${esc(initials(r.name))}</span><span class="hr-ur-n"><b>${esc(r.name)}${r.org ? ` <span class="hr3-tag ${r.org === 'HHO' ? 'hho' : 'pef'}">${esc(r.org)}</span>` : ''}</b><small>${esc([r.pos, r.dept].filter(Boolean).join(' · '))}</small></span><span class="hr-ur-c"><b class="num">${r.count}</b><small>يوم</small></span></button>
+        ${open ? `<div class="hr-ur-d">${r.items.map((i) => `<span class="chip sm">${fd(i.ds)}<em>${['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][Tracker.dowOf(i.ds)] || ''}</em></span>`).join('')}<button type="button" class="chip sm on" data-emp>فتح ملف الموظف</button></div>` : ''}`);
+      row.querySelector('.hr-ur-h').onclick = () => { ur.open[r.id] = !ur.open[r.id]; render(); };
+      const eb = row.querySelector('[data-emp]'); if (eb) eb.onclick = () => openEmp(r.id);
+      lst.appendChild(row);
+    });
+    body.appendChild(lst);
+  }
+
   /* ---------- الموظفون ---------- */
   function renderEmp(body) {
     const all = HR.employees();
@@ -1319,7 +1368,8 @@
     const qd = digits(f.q);
     const rows = all.filter((e) => (f.es === 'all' || (f.es === 'active' ? e.active : !e.active)) && orgOk(e) && typeOk(e) && stOk(e) && (match(f.q, e.name, e.nameEn, e.empId, e.nid, e.dept, e.pos) || (qd.length >= 4 && digits(e.phone).includes(qd.replace(/^0+/, '').replace(/^(970|972)/, '')))))
       .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-    body.appendChild(el('div', 'hr-tools', `<small>${rows.length} من ${all.length} موظف</small>`));
+    { const tl = el('div', 'hr-tools', `<small>${rows.length} من ${all.length} موظف</small><span><button type="button" class="hr-unregb" aria-label="الموظفون بلا تسجيل">${icon('user-x')}بلا تسجيل</button></span>`);
+      tl.querySelector('.hr-unregb').onclick = () => { tab = 'unreg'; render(); window.scrollTo && window.scrollTo(0, 0); }; body.appendChild(tl); }
     // حالة اليوم بجانب كل موظف
     const trep = HR.dayReport(today()), tmap = {}; trep.rows.forEach((r) => { tmap[r.e.id] = r; });
     // شريط آخر 14 يوماً لكل موظف (نقطة ملوّنة بحالة اليوم)
