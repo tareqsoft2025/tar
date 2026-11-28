@@ -1,6 +1,6 @@
 {
-  "versionCode": 119,
-  "versionName": "8.73",
-  "notes": "السحب للأسفل لتحديث البيانات ومزامنة نظام PEF",
-  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-119.apk"
+  "versionCode": 120,
+  "versionName": "8.74",
+  "notes": "العطل الرسمية من إعدادات النظام لا تُحتسب بلا تسجيل، مع إضافة يدوية",
+  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-120.apk"
 }

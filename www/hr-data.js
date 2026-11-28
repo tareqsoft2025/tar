@@ -376,6 +376,13 @@
           const es = await get('/api/hr/assignments/ending-soon');
           if (es.ok) db.put('asgEnding', listOf(es.data && es.data.data ? es.data.data : es.data).map((x) => idOf(x)));
         });
+        await stage('holidays', async () => {   // العطل الرسمية من إعدادات النظام؛ إن لم يتوفر المسار نكمل بالعطل اليدوية
+          let r = null; try { r = await get('/api/hr/holidays'); } catch (e) { r = null; }
+          if (!r || !r.ok) return;
+          const arr = listOf(r.data && r.data.data ? r.data.data : r.data).filter((x) => x && x.startDate)
+            .map((x) => ({ s: String(x.startDate).slice(0, 10), n: Math.max(1, +x.durationDays || 1), name: pick(x, 'nameAr', 'name', 'nameEn', 'title') || '' }));
+          db.put('holidays', arr);
+        });
         await stage('sites', async () => {
           const ws = await get('/api/hr/attendance/work-sites?all=1');
           if (!ws.ok) throw new Error('sites');
@@ -591,16 +598,29 @@
   }
 
   // حالة كل موظف في يوم معيّن
+  // العطل الرسمية: من إعدادات نظام PEF (تُجلب مع المزامنة) + عطل يدوية يضيفها المستخدم
+  let holMemo = null, holKey = '';
+  function holidaySet() {
+    const syncedL = db.get('holidays', []) || [], man = String(settings().holidaysManual || ''), key = syncedL.length + '|' + man;
+    if (holMemo && key === holKey) return holMemo;
+    const m = new Map();
+    syncedL.forEach((h) => { for (let i = 0; i < (h.n || 1); i++) m.set(addDays(h.s, i), h.name || 'عطلة رسمية'); });
+    const re = /(\d{4}-\d{2}-\d{2})(?:\s*(?:\.\.|→|—|إلى)\s*(\d{4}-\d{2}-\d{2}))?/g; let mm;
+    while ((mm = re.exec(man))) { for (let d = mm[1], i = 0; d <= (mm[2] || mm[1]) && i < 60; d = addDays(d, 1), i++) if (!m.has(d)) m.set(d, 'عطلة رسمية'); }
+    holMemo = m; holKey = key; return m;
+  }
+  const holidayName = (ds) => holidaySet().get(ds) || null;
   function dayReport(ds) {
     const evs = events(ds);
     const cfg = settings();
     const asgs = assignments();
     const byEmp = {};
     (evs || []).filter((e) => !e.hiddenAt).forEach((e) => { (byEmp[e.employeeId] = byEmp[e.employeeId] || []).push(e); });
-    const weekend = cfg.weekend.includes(Tracker.dowOf(ds));
+    const holiday = holidayName(ds);
+    const weekend = cfg.weekend.includes(Tracker.dowOf(ds)) || !!holiday;   // العطلة الرسمية تُعامل كيوم عطلة: لا غياب ولا تأخر
     const exSet = new Set((db.get('repExcl', []) || []).map(String));
     return {
-      synced: !!evs, weekend,
+      synced: !!evs, weekend, holiday,
       rows: employees().filter((e) => activeOn(e, ds)).map((e) => {
         const list = (byEmp[e.id] || []).sort((a, b) => String(a.recordedAt).localeCompare(String(b.recordedAt)));
         const ins = list.filter((x) => x.eventType === 'check_in'), outs = list.filter((x) => x.eventType === 'check_out');
@@ -730,7 +750,7 @@
   }
   const linkEmp = (sysId, pefId) => { const l = db.get('empLinks', {}); if (pefId == null) delete l[sysId]; else l[sysId] = String(pefId); db.put('empLinks', l); };
 
-  window.HR = { salaryHistory, salaryCached, attAdd, attFix, attAudit, localTs, matchEmp, linkEmp, pollHint, notices, addNotice, patchNotice, markAllRead, clearDone, unreadCount, digest, maybeDigest, pendingReqs, reqActions, decide, netInfo, isSlow, alertFilter, requests, reqsOn, REQ_LABEL, balanceOf, syncBalance, syncBalances, place, sites, get, login, errText, db, sync, isSyncing: () => syncing, employees, contracts, assignments, events, leaveOf, dayReport, settings, emp, con, asg, listOf,
+  window.HR = { holidayName, holidays: () => db.get('holidays', []) || [], salaryHistory, salaryCached, attAdd, attFix, attAudit, localTs, matchEmp, linkEmp, pollHint, notices, addNotice, patchNotice, markAllRead, clearDone, unreadCount, digest, maybeDigest, pendingReqs, reqActions, decide, netInfo, isSlow, alertFilter, requests, reqsOn, REQ_LABEL, balanceOf, syncBalance, syncBalances, place, sites, get, login, errText, db, sync, isSyncing: () => syncing, employees, contracts, assignments, events, leaveOf, dayReport, settings, emp, con, asg, listOf,
     setWatch: (min) => { if (B && B.hrWatch) B.hrWatch(min | 0); },
     watchState: () => { try { return B && B.hrWatchState ? JSON.parse(B.hrWatchState()) : { min: 0, last: 0, ok: true }; } catch (e) { return { min: 0, last: 0, ok: true }; } },
     hasCreds: () => !!(B && B.erpHasCreds && B.erpHasCreds()),

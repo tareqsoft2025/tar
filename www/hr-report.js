@@ -567,12 +567,12 @@
         .sort((a, b) => a.ds.localeCompare(b.ds)).map((r) => ({ ds: r.ds }));
       return { name: E.e.name, org: E.e.org, dept: E.e.dept || '', pos: E.e.pos || '', count: items.length, items };
     }).filter((r) => r.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ar'));
-    return { ym, rows, unsynced: M.unsynced || [], workDays: M.workDays, last: M.last };
+    return { ym, rows, unsynced: M.unsynced || [], workDays: M.workDays, last: M.last, holidays: M.holidays || [] };
   }
   function sheetsAbsentMonth(A, opt) {
     opt = opt || {}; const P = opt.pre ? opt.pre + ' - ' : '';
     const tot = A.rows.reduce((a, r) => a + r.count, 0);
-    const sub = `${mName(A.ym)}  ·  ${A.rows.length} موظف بلا تسجيل في ${tot} يوم من ${A.workDays || 0} يوم دوام${A.unsynced.length ? '  ·  ' + A.unsynced.length + ' يوم غير مزامَن (الأرقام ناقصة)' : ''}  ·  لكل موظف مجموعة تبدأ باسمه، ويمكن فلترة عمود «الاسم»`;
+    const sub = `${mName(A.ym)}  ·  ${A.rows.length} موظف بلا تسجيل في ${tot} يوم من ${A.workDays || 0} يوم دوام${A.unsynced.length ? '  ·  ' + A.unsynced.length + ' يوم غير مزامَن (الأرقام ناقصة)' : ''}  ${A.holidays && A.holidays.length ? '·  مستثنى ' + A.holidays.length + ' يوم عطلة رسمية (' + A.holidays.map((h) => h.ds.slice(8) + (h.name && h.name !== 'عطلة رسمية' ? ' ' + h.name : '')).join('، ') + ')  ' : ''} ·  لكل موظف مجموعة تبدأ باسمه، ويمكن فلترة عمود «الاسم»`;
     const det = [], rowSt = []; let n = 0;
     A.rows.forEach((r) => {
       det.push(['', r.name, r.org, r.dept, 'الإجمالي', r.count + ' يوم', '']); rowSt.push('sub');
