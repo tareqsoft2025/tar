@@ -205,9 +205,9 @@
     const l = groups(); if (!l.length && !HR.employees().length) return;
     const row = el('div', 'chips hr-fc hr-gb');
     const all = el('button', 'chip sm' + (f.grp === 'all' ? ' on' : ''), `${icon('users')}كل الموظفين`); all.onclick = () => { f.grp = 'all'; saveF(); render(); }; row.appendChild(all);
-    l.forEach((g) => { const b = el('button', 'chip sm' + (f.grp === g.id ? ' on' : ''), `${g.rule ? '⚡ ' : ''}${esc(g.name)}<em>${grpIds(g).length}</em>`); b.onclick = () => { f.grp = g.id; saveF(); render(); }; row.appendChild(b); });
+    l.forEach((g) => { const b = el('button', 'chip sm' + (f.grp === g.id ? ' on' : ''), `${g.rule ? '◆ ' : ''}${esc(g.name)}<em>${grpIds(g).length}</em>`); b.onclick = () => { f.grp = g.id; saveF(); render(); }; row.appendChild(b); });
     const add = el('button', 'chip sm hr-gadd', `${icon('plus')}مجموعة`); add.onclick = () => openGroup(null); row.appendChild(add);
-    const sm = el('button', 'chip sm hr-gadd', `⚡ ذكية`); sm.onclick = () => { smartNext = true; openGroup(null); smartNext = false; }; row.appendChild(sm);
+    const sm = el('button', 'chip sm hr-gadd', `◆ ذكية`); sm.onclick = () => { smartNext = true; openGroup(null); smartNext = false; }; row.appendChild(sm);
     body.appendChild(row);
     const g = f.grp !== 'all' && l.find((x) => x.id === f.grp);
     if (g) {
@@ -456,7 +456,7 @@
           <label class="hr3-mon">شهر «التأخر الشهري»<select id="dyMon" class="hr-in">${monOpts().map(([v, n]) => `<option value="${v}"${v === dyMon ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
         <div class="hr3-sec"><small>${'٤'} · الإرسال</small><div class="chips hr-fc">${[['share', 'مشاركة'], ['wa', 'واتساب تلقائي (PDF)'], ['mail', 'بريد (Excel)']].map(([v, n]) => `<button type="button" class="chip sm${expSel.send === v ? ' on' : ''}" data-x="send" data-v="${v}">${n}</button>`).join('')}</div></div>
         <button type="button" class="btn-primary wide" id="dyGo">تصدير الملف</button>
-        <button type="button" class="btn-outline wide" id="dyAuto" style="margin-top:8px">⏰ إرسال تلقائي يومي لملف Excel…</button>
+        <button type="button" class="btn-outline wide" id="dyAuto" style="margin-top:8px">إرسال تلقائي يومي لملف Excel…</button>
       </div>
       <small class="hr-pgn">PDF بصفحات A4 مهيأة للطباعة بترويسة وتذييل المؤسسة · Excel بأوراق منفصلة لكل قسم</small>`);
     const body = $('hrSheetBody');
@@ -658,8 +658,8 @@
       <div class="hr3-sec"><small>الأوراق (<b id="xcN"></b>)</small><div id="xcPick"></div></div>
       <div class="hr3-sec"><label class="hr3-mon">شهر «التأخر الشهري»<select id="xcMon" class="hr-in">${mons.map(([v, n]) => `<option value="${v}"${v === st.ym ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="ag-check hr-rem"><input id="xcSync" type="checkbox" checked> مزامنة آخر البيانات قبل التصدير</label></div>
-      <div class="hr-gact"><button type="button" class="btn-primary" id="xcGo">📊 تصدير ومشاركة</button><button type="button" class="btn-outline" id="xcMail">✉️ إرسال بالبريد</button></div>
-      <div class="hr-gact"><button type="button" class="btn-outline" id="xcAuto">⏰ الإرسال التلقائي</button><button type="button" class="btn-outline" id="xcMs">⚙ إعداد البريد</button></div>
+      <div class="hr-gact"><button type="button" class="btn-primary" id="xcGo">تصدير ومشاركة</button><button type="button" class="btn-outline" id="xcMail">إرسال بالبريد</button></div>
+      <div class="hr-gact"><button type="button" class="btn-outline" id="xcAuto">الإرسال التلقائي</button><button type="button" class="btn-outline" id="xcMs">⚙ إعداد البريد</button></div>
       <small class="hr-pgn" id="xcMsg"></small>`);
     const b = $('hrSheetBody'), save = () => { store.set('hrXlCenter', { scope: st.scope, day: st.day, date: st.date, ym: st.ym, keys: st.keys.slice() }); $('xcN').textContent = st.keys.length + ' من ' + xlAll().length; };
     const mark = () => { b.querySelectorAll('[data-xs]').forEach((x) => x.classList.toggle('on', x.dataset.xs === st.scope)); b.querySelectorAll('[data-xd]').forEach((x) => x.classList.toggle('on', x.dataset.xd === st.day)); $('xcDate').hidden = st.day !== 'date'; };
@@ -709,7 +709,7 @@
           <div class="hr3-nums">${c.contacts.map((x, i) => `<div class="hr3-num"><span><b>${esc(x.name || 'مستلم ' + (i + 1))}</b><small dir="ltr">+${esc(x.n)}</small></span><button type="button" data-rn="${i}" aria-label="حذف">✕</button></div>`).join('') || '<small class="hr3-none">لا أرقام بعد — أضف رقماً أدناه</small>'}</div>
           <div class="hr3-sv2"><input id="arName" class="hr-in" placeholder="الاسم (اختياري)" style="max-width:38%"><input id="arNum" class="hr-in" inputmode="tel" placeholder="970599123456"><button type="button" class="btn-outline" id="arAdd">+ أضف</button></div>
           <small class="hr3-none">اكتب الرقم مع رمز الدولة بلا + أو أصفار في البداية (مثال: 970598815128).</small></div>
-        <div class="hr3-sec"><small>طريقة الإرسال عند الموعد</small><div class="chips hr-fc">${[['ask', '🔔 نافذة منبثقة وأضغط «إرسال» (موصى)'], ['auto', '⚡ تلقائي كامل بلا تدخل']].map(([v, n]) => `<button type="button" class="chip sm${c.mode === v ? ' on' : ''}" data-md="${v}">${n}</button>`).join('')}</div>
+        <div class="hr3-sec"><small>طريقة الإرسال عند الموعد</small><div class="chips hr-fc">${[['ask', 'نافذة منبثقة وأضغط «إرسال» (موصى)'], ['auto', '⚡ تلقائي كامل بلا تدخل']].map(([v, n]) => `<button type="button" class="chip sm${c.mode === v ? ' on' : ''}" data-md="${v}">${n}</button>`).join('')}</div>
           <small class="hr3-none">${c.mode === 'auto' ? 'يفتح واتساب ويرسل وحده — قد يمنعه النظام إن كانت الشاشة مقفلة.' : 'عند الموعد تظهر نافذة في منتصف الشاشة (حتى والتطبيق مغلق) فيها آخر تحديث وزر «إرسال»، فيُفتح واتساب ويُرسل الملف مع نص «مرفق التقرير اليومي» والتاريخ والساعة.'}</small></div>
         <div class="hr3-sec"><small>محتوى الملف</small><div class="chips hr-fc">${[['both', 'PEF + HHO'], ['PEF', 'PEF'], ['HHO', 'HHO'], ['all', 'الكل (ملخص)']].map(([v, n]) => `<button type="button" class="chip sm${c.scope === v ? ' on' : ''}" data-sc="${v}">${n}</button>`).join('')}</div>
           <div class="chips hr-fc">${[['today', 'كشف اليوم'], ['yesterday', 'كشف أمس']].map(([v, n]) => `<button type="button" class="chip sm${c.day === v ? ' on' : ''}" data-dy="${v}">${n}</button>`).join('')}</div>
@@ -718,8 +718,8 @@
           ${perm(waOn, 'خدمة الإرسال التلقائي (إمكانية الوصول)', 'تفعيل', 'arWa')}${perm(ovOn, 'العرض فوق التطبيقات (لفتح واتساب والتطبيق مغلق)', 'السماح', 'arOv')}${perm(exOn, 'المنبّهات الدقيقة (ليبدأ في الدقيقة المحددة)', '', '')}</div>
         ${c.lastAt ? `<div class="hr3-last ${c.lastOk ? 'ok' : 'no'}">آخر تشغيل: ${esc(new Intl.DateTimeFormat('ar-PS-u-nu-latn', { dateStyle: 'short', timeStyle: 'short', timeZone: Core.TZ }).format(new Date(c.lastAt)))} — ${esc(c.lastMsg || '')}</div>` : ''}
         <div class="hr-gact"><button type="button" class="btn-primary" id="arSave">حفظ</button><button type="button" class="btn-outline" id="arTest"${has ? '' : ' disabled'}>جرّب الآن</button></div>
-        <button type="button" class="btn-outline wide" id="arMail" style="margin-top:8px">✉️ إرسال بالبريد الإلكتروني (إعداد)</button>
-        <button type="button" class="btn-outline wide" id="arSendNow" style="margin-top:8px"${has ? '' : ' disabled'}>📤 إرسال آخر تقرير جاهز الآن</button>
+        <button type="button" class="btn-outline wide" id="arMail" style="margin-top:8px">إرسال بالبريد الإلكتروني (إعداد)</button>
+        <button type="button" class="btn-outline wide" id="arSendNow" style="margin-top:8px"${has ? '' : ' disabled'}>إرسال آخر تقرير جاهز الآن</button>
         <button type="button" class="btn-outline wide" id="arBack" style="margin-top:8px">رجوع</button>
         <small class="hr-pgn">يبني التطبيق الملف من آخر بيانات يزامنها من النظام ثم يفتح واتساب على الرقم ويضغط «إرسال». يحتاج الجوال مفتوحاً غير مقفل شاشته لأفضل نتيجة، واتصالاً بالإنترنت، وألا يوقف النظام التطبيق (استثنِه من توفير البطارية).</small>`);
       const b = $('hrSheetBody');
@@ -819,7 +819,7 @@
     add(chipTxt('أقسام', 'القسم', f.depts), f.depts.length, 'dept');
     add(chipTxt('مسميات', 'المسمى', f.poss), f.poss.length, 'pos');
     if (o.status) add(chipTxt('حالات', 'الحالة', f.sts.map((k) => (F_ST.find((x) => x[0] === k) || [0, k])[1])), f.sts.length, 'st');
-    add('⭐ محفوظ' + (savedF().length ? ' (' + savedF().length + ')' : ''), 0, 'saved');
+    add('محفوظ' + (savedF().length ? ' (' + savedF().length + ')' : ''), 0, 'saved');
     parent.appendChild(row);
     const n = flN();
     if (n) {
@@ -843,13 +843,13 @@
     const seg = (key, opts) => `<div class="chips hr-fc">${opts.map(([v, n]) => `<button type="button" class="chip sm${d[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
     const draw = () => {
       $('hrSheetBody').innerHTML = `<div class="hr-ph"><span class="hr-ava big info">${icon('sliders')}</span><div><b>فلاتر متقدمة</b><small>تنطبق على اليوم والفريق والحضور والتقارير</small></div></div>
-        <div class="hr3-sec"><small>فلاتر محفوظة</small><div class="chips hr-fc" id="svRow">${savedF().length ? savedF().map((x) => `<span class="chip sm hr3-sv"><button type="button" data-ap="${x.id}">⭐ ${esc(x.name)}</button><button type="button" data-rm="${x.id}" aria-label="حذف">✕</button></span>`).join('') : '<small class="hr3-none">لا توجد بعد — اضبط فلاتر ثم احفظها باسم</small>'}</div></div>
+        <div class="hr3-sec"><small>فلاتر محفوظة</small><div class="chips hr-fc" id="svRow">${savedF().length ? savedF().map((x) => `<span class="chip sm hr3-sv"><button type="button" data-ap="${x.id}">${esc(x.name)}</button><button type="button" data-rm="${x.id}" aria-label="حذف">✕</button></span>`).join('') : '<small class="hr3-none">لا توجد بعد — اضبط فلاتر ثم احفظها باسم</small>'}</div></div>
         <div class="hr3-sec"><small>السلم</small>${seg('org', [['all', 'الكل'], ['PEF', 'PEF'], ['HHO', 'HHO']])}</div>
         <div class="hr3-sec"><small>نوع الدوام</small>${seg('type', [['all', 'الكل'], ['office', 'مكتبي'], ['field', 'ميداني']])}</div>
         <div class="hr3-sec" id="secDept"><small>القسم (متعدد)</small><div class="hr3-list">${D.map(([v, n]) => ck('depts', v, `${v} (${n})`, d.depts.includes(v))).join('') || '<small class="hr3-none">لا أقسام</small>'}</div></div>
         <div class="hr3-sec" id="secPos"><small>المسمى الوظيفي (متعدد)</small><div class="hr3-list">${P.map(([v, n]) => ck('poss', v, `${v} (${n})`, d.poss.includes(v))).join('') || '<small class="hr3-none">لا مسميات</small>'}</div></div>
         <div class="hr3-sec" id="secSt"><small>حالة اليوم (متعدد)</small><div class="hr3-list">${F_ST.map(([v, n]) => ck('sts', v, n, d.sts.includes(v))).join('')}</div></div>
-        <div class="hr3-sv2"><input id="svName" class="hr-in" placeholder="اسم الفلتر للحفظ (مثال: متأخرو PEF)"><button type="button" class="btn-outline" id="svSave">⭐ احفظ</button></div>
+        <div class="hr3-sv2"><input id="svName" class="hr-in" placeholder="اسم الفلتر للحفظ (مثال: متأخرو PEF)"><button type="button" class="btn-outline" id="svSave">احفظ</button></div>
         <div class="hr-gact"><button type="button" class="btn-primary" id="adGo"></button><button type="button" class="btn-outline" id="adClr">مسح</button></div>`;
       const cnt = () => { $('adGo').textContent = `عرض ${emps.filter(pass).length} موظف`; };
       const body = $('hrSheetBody'); cnt();
@@ -2630,7 +2630,7 @@
     function drawRows() {
       const rows = M.list.filter((E) => pass(E) && match(revQ, E.e.name, E.e.empId, E.e.dept));
       holder.innerHTML = '';
-      if (!rows.length) { holder.appendChild(el('div', 'hr-none', revFlt === 'need' ? 'لا موظف يحتاج قراراً هذا الشهر 👌' : 'لا نتائج')); return; }
+      if (!rows.length) { holder.appendChild(el('div', 'hr-none', revFlt === 'need' ? 'لا موظف يحتاج قراراً هذا الشهر' : 'لا نتائج')); return; }
       rows.forEach((E) => {
         const c = E.c, chips = [c.absent ? badge(`${c.absent} غياب`, 'bad') : '', c.late ? badge(`${c.late} تأخر · ${durS(c.lateMin)}`, 'warn') : '', c.personalN ? badge(`مغادرة شخصية ${durS(c.personalMin)}`, 'info') : '', c.missionN ? badge(`${c.missionN} مهمة`, 'ok') : '', c.holidayN ? badge(`${c.holidayN} عمل بعطلة`, 'ok') : '', c.noOut >= 2 ? badge(`${c.noOut} بلا خروج`, 'warn') : ''].join('');
         const strip = M.days.map((d) => { const r = E.d[d.ds]; const st = !d.synced ? 'u' : r && r.holidayWork ? 'h' : d.weekend ? 'w' : !r ? 'u' : r.status === 'absent' ? 'a' : r.status === 'late' ? 'l' : r.status === 'leave' ? 'v' : 'p'; return `<i class="rv-${st}" title="${d.ds}"></i>`; }).join('');
@@ -2855,10 +2855,10 @@
     const cr = HR.hasCreds();
     sheet(`<div class="hr-ph"><span class="hr-ava big warn">${icon('unlock')}</span><div><b>الخروج من المنصة</b><small>النظام يقبل جلسة واحدة فقط</small></div></div>
       <p class="hr4-intro">إن كنت تريد الدخول لنظام PEF من المتصفح أو جهاز آخر فحرّر الحساب أولاً، وإلا يُرفض الدخول («الحساب مستخدم على جهاز آخر»).</p>
-      <div class="hr3-sec"><small>🔓 تحرير الحساب مؤقتاً — تبقى بياناتك محفوظة على الجوال ويتوقف الربط في الخلفية</small>
+      <div class="hr3-sec"><small>تحرير الحساب مؤقتاً — تبقى بياناتك محفوظة على الجوال ويتوقف الربط في الخلفية</small>
         <div class="chips hr-fc">${[[30, '30 دقيقة'], [60, 'ساعة'], [180, '3 ساعات'], [0, 'حتى أستأنف']].map(([m, n]) => `<button type="button" class="chip sm" data-rel="${m}">${n}</button>`).join('')}</div>
         ${cr ? '' : '<small class="hr3-none">لم تحفظ بيانات الدخول، فستحتاج لتسجيل الدخول من جديد عند الاستئناف.</small>'}</div>
-      <div class="hr3-sec"><small>🚪 خروج كامل — يحذف بيانات الدخول المحفوظة وبيانات الموارد البشرية من الجوال</small>
+      <div class="hr3-sec"><small>خروج كامل — يحذف بيانات الدخول المحفوظة وبيانات الموارد البشرية من الجوال</small>
         <button type="button" class="btn-outline wide" id="exFull">${icon('x')}<span>تسجيل الخروج الكامل</span></button></div>`);
     $('hrSheetBody').querySelectorAll('[data-rel]').forEach((b) => { b.onclick = () => { HR.release(+b.dataset.rel); closeSheet(); toast('تم تحرير الحساب — ادخل من المتصفح الآن'); setTimeout(render, 400); }; });
     $('exFull').onclick = () => { if (!confirm('سيتم حذف بيانات الدخول وكل بيانات الموارد البشرية من هذا الجوال. متابعة؟')) return; HR.logout(); closeSheet(); toast('تم تسجيل الخروج'); render(); };

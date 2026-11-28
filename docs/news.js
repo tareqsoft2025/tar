@@ -1,5 +1,6 @@
 // الأخبار: منشورات قناة تيليجرام العامة عبر معاينة الويب t.me/s/<القناة> — تُحفظ محلياً (IndexedDB) وتُحدَّث وتُعرض مع الصور.
 (function () {
+  const SVN = '<svg class="ic" viewBox="0 0 24 24" width="20" height="20"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 16h5"/></svg>';
   const { $, store, toast, go, B } = App;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -129,8 +130,8 @@
     const l = q ? posts.filter((p) => (p.text + ' ' + (p.link ? p.link.title : '')).includes(q)) : posts;
     const at = store.get('newsAt_' + chan, 0);
     $('nwSub').textContent = `${posts.length} منشور محفوظ${at ? ' · آخر تحديث ' + tFmt.format(new Date(at)) : ''}`;
-    $('nwHead').innerHTML = info.title ? `<div class="nw-ch">${info.photo ? `<img src="${esc(imgSrc(info.photo))}" alt="">` : '<span>📰</span>'}<div><b>${esc(info.title)}</b><small>${esc((info.desc || '').slice(0, 140))}</small></div></div>` : '';
-    if (!l.length) { box.innerHTML = `<div class="mail-empty"><div style="font-size:2rem">📰</div><b>${busy ? 'جارٍ التحميل…' : q ? 'لا نتائج' : 'لا توجد منشورات محفوظة بعد'}</b></div>`; drawMore(); return; }
+    $('nwHead').innerHTML = info.title ? `<div class="nw-ch">${info.photo ? `<img src="${esc(imgSrc(info.photo))}" alt="">` : '<span>' + SVN + '</span>'}<div><b>${esc(info.title)}</b><small>${esc((info.desc || '').slice(0, 140))}</small></div></div>` : '';
+    if (!l.length) { box.innerHTML = `<div class="mail-empty"><span class="ds-ic">${SVN}</span><b>${busy ? '' : q ? 'لا نتائج' : 'لا توجد منشورات محفوظة بعد'}</b></div>`; if (busy) box.innerHTML = App.skeleton(5); drawMore(); return; }
     let lastDay = '';
     l.forEach((p) => {
       const dk = p.ts ? dayKey(p.ts) : '';
@@ -138,10 +139,10 @@
       const c = el('div', 'nw-post');
       const imgs = p.photos.map((u) => `<img class="nw-img" src="${esc(imgSrc(u))}" loading="lazy" alt="" onerror="this.style.display='none'">`).join('');
       const vid = p.video ? `<div class="nw-vid">${p.video.thumb ? `<img class="nw-img" src="${esc(imgSrc(p.video.thumb))}" alt="">` : ''}<span>▶ ${esc(p.video.dur)}</span></div>` : '';
-      const doc = p.doc ? `<div class="nw-doc">📄 <b>${esc(p.doc.title)}</b> <small>${esc(p.doc.extra)}</small></div>` : '';
+      const doc = p.doc ? `<div class="nw-doc"><b>${esc(p.doc.title)}</b> <small>${esc(p.doc.extra)}</small></div>` : '';
       const lp = p.link && (p.link.title || p.link.desc) ? `<a class="nw-lp" data-x="${esc(p.link.url)}">${p.link.img ? `<img src="${esc(imgSrc(p.link.img))}" alt="">` : ''}<div><small>${esc(p.link.site)}</small><b>${esc(p.link.title)}</b><span>${esc((p.link.desc || '').slice(0, 140))}</span></div></a>` : '';
       c.innerHTML = `${p.fwd ? `<small class="nw-fw">↪ من ${esc(p.fwd)}</small>` : ''}${imgs}${vid}${doc}<div class="nw-tx" dir="auto">${p.html || ''}</div>${lp}
-        <div class="nw-ft"><small>${p.ts ? tFmt.format(new Date(p.ts)) : ''}${p.views ? ' · 👁 ' + esc(p.views) : ''}</small><span><button data-a="share">مشاركة</button><button data-a="open">فتح في تيليجرام</button></span></div>`;
+        <div class="nw-ft"><small>${p.ts ? tFmt.format(new Date(p.ts)) : ''}${p.views ? ' · ' + esc(p.views) + ' مشاهدة' : ''}</small><span><button data-a="share">مشاركة</button><button data-a="open">فتح في تيليجرام</button></span></div>`;
       c.querySelectorAll('a[data-x]').forEach((a) => { a.onclick = (ev) => { ev.preventDefault(); const h = a.getAttribute('href') || a.getAttribute('data-x'); if (h && B && B.openExternal) B.openExternal(h); }; });
       c.querySelector('[data-a=open]').onclick = () => { if (B && B.openExternal) B.openExternal(p.url); };
       c.querySelector('[data-a=share]').onclick = () => { const t = (p.text || '') + '\n' + p.url; if (B && B.share) B.share(t); else if (navigator.share) navigator.share({ text: t }); else if (navigator.clipboard) { navigator.clipboard.writeText(t); toast('تم النسخ'); } };

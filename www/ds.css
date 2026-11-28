@@ -5,7 +5,7 @@
 @font-face{font-family:"Plex";font-weight:600;font-display:swap;src:url(fonts/plex-600.ttf) format("truetype")}
 
 /* ---------- الرموز ---------- */
-:root{--r-sm:4px;--r-md:8px;--r-lg:12px;--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--sp6:32px;--sp7:48px;--elev:none}
+:root{--info:#2F5FA8;--bad:#B3261E;--accent:#B8741A;--gold-c:color-mix(in srgb,var(--gold) 14%,var(--bg));--r-sm:4px;--r-md:8px;--r-lg:12px;--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--sp6:32px;--sp7:48px;--elev:none}
 :root[data-theme="ds"]{--bg:#F6F7F6;--card:#FFFFFF;--card-2:#EEF1EF;--line:#E1E5E2;--text:#14201C;--muted:#5B6862;--gold:#0E6B5C;--gold-c:#D6EBE5;--on-gold:#FFFFFF;--accent:#B8741A;--ok:#2E7D4F;--warn:#B26A00;--bad:#B3261E;--info:#2F5FA8;--off:#C9D3CF;--nav-bg:#FFFFFF;--scrim:rgba(20,32,28,.45);--s-ok:#2E7D4F;--s-late:#B26A00;--s-abs:#B3261E;--s-lv:#2F5FA8;--s-ms:#52606B;--pattern:linear-gradient(transparent,transparent)}
 :root[data-theme="dsd"]{--bg:#0E1412;--card:#151D1A;--card-2:#1D2723;--line:#2A3631;--text:#E8EFEC;--muted:#9AA8A2;--gold:#59C2AB;--gold-c:#173A33;--on-gold:#06241E;--accent:#E0A24A;--ok:#6CC38E;--warn:#E0A24A;--bad:#F2877E;--info:#8FB4EE;--off:#2f3d37;--nav-bg:#151D1A;--scrim:rgba(0,0,0,.6);--s-ok:#6CC38E;--s-late:#E0A24A;--s-abs:#F2877E;--s-lv:#8FB4EE;--s-ms:#9AA8A2;--pattern:linear-gradient(transparent,transparent)}
 /* ثيمات «السماء» القديمة: ألوان فقط، بلا تدرج */
@@ -185,3 +185,39 @@ html,body{overscroll-behavior-y:contain;overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){.tab.active,.ds-sk,#tab-times .pbar i{animation:none;transition:none}}
 
 .dock button::before,.dock button::after{content:none!important;display:none!important}
+
+/* ---------- تسطيح التدرجات الموروثة: أسطح سادة ---------- */
+.qcard,.lesson,.jbanner,.jm-hero,.wxs-hero,.ag-hub,.ag-hero,.ag-ev,.ag-note,.hr-hub,.hr-lhero,.hr-con,.hr-hero2,.hr-am,.mg-hub,.mg-hero,.hr-salnow,.hr-todayc,.rp-card,.ap .ap-card,.hr-mapart,.hero{background:var(--card)!important;background-image:none!important;box-shadow:none!important}
+.ag-hub,.hr-hub,.mg-hub,.jm-hero,.jbanner{background:var(--gold-c)!important;border-color:transparent!important}
+.rp-scrim,.rp-glow{background:var(--scrim)!important;background-image:none!important}
+.hr-pct i,.hr-pbar i{background:var(--gold)!important}
+.hr-bd-n i{background:var(--ok)!important}
+.hr-lic,.ap-ini,.ap-mini,.ap-view,.rp-bell{background:var(--gold)!important;background-image:none!important;color:var(--on-gold)!important;box-shadow:none!important}
+.ag-fab,.hr5-fab,.mail-fab{background:var(--gold)!important;background-image:none!important;color:var(--on-gold)!important;box-shadow:none!important;border-radius:16px!important}
+.hr5-fab,.mail-fab{min-height:48px;padding:0 20px;gap:8px}
+.ag-fab{width:56px;height:56px;border-radius:16px!important}
+.mail-empty,.nw-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:48px 32px;gap:8px}
+.mail-empty b{font-size:1.125rem;font-weight:600}.mail-empty small{font-size:.875rem;color:var(--muted);line-height:1.6}
+.mail-empty .ds-ic,.ds-empty .ds-ic{width:56px;height:56px;border-radius:50%;background:var(--card-2);display:grid;place-items:center;color:var(--muted);margin-bottom:8px}
+.mail-empty .ds-ic .ic{width:24px;height:24px}
+.nw-ch>span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--card-2);color:var(--muted)}
+/* قوائم الموارد البشرية: صفوف بفواصل بدل البطاقات */
+#tab-hr .hr-list{display:block;border-top:1px solid var(--line)}
+#tab-hr .hr-list>.hr-row,#tab-hr .hr-list .hr-row{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:8px 4px;min-height:56px;margin:0}
+#tab-hr .hr-ava{background:var(--card-2)!important;border:0!important;color:var(--muted)!important;box-shadow:none}
+#tab-hr .hr-row:active{background:var(--card-2)!important}
+#tab-hr .group,#tab-hr .hr-set{border-radius:var(--r-md)!important}
+#tab-hr .hr-lhero{border-radius:var(--r-md)!important;background:none!important;padding:16px 0}
+#tab-hr .hr-lic{border-radius:12px!important}
+/* مجموعات الثيمات الإضافية */
+.themes-more{grid-column:1/-1}
+.themes-more>summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-md);font-size:.875rem;font-weight:500;color:var(--muted);cursor:pointer;list-style:none}
+.themes-more>summary::-webkit-details-marker{display:none}
+.themes-more[open]>summary{margin-bottom:8px}
+.themes-more .themes-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+/* شريط الانقطاع */
+.ds-offline{position:fixed;top:0;inset-inline:0;z-index:70;padding-top:calc(12px + env(safe-area-inset-top))}
+.ds-offline[hidden]{display:none}
+.ds-skrow{display:flex;align-items:center;gap:16px;padding:12px 16px;min-height:64px;border-bottom:1px solid var(--line)}
+.ds-skrow>div{flex:1}.ds-sk.av{width:40px;height:40px;border-radius:50%;flex:none}
+#tab-more .hub-card,#tab-more .hub-card.ag-hub{background:none!important;border-color:var(--line)!important}
