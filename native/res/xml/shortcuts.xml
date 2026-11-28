@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="hr_unreg" android:enabled="true" android:shortcutShortLabel="@string/sc_unreg" android:shortcutLongLabel="@string/sc_unreg_long">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.tareqsoft.prayer" android:targetClass="com.tareqsoft.prayer.MainActivity">
+            <extra android:name="tab" android:value="hr:unreg"/>
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="hr_export" android:enabled="true" android:shortcutShortLabel="@string/sc_export" android:shortcutLongLabel="@string/sc_export_long">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.tareqsoft.prayer" android:targetClass="com.tareqsoft.prayer.MainActivity">
+            <extra android:name="tab" android:value="hr:export"/>
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="hr_req" android:enabled="true" android:shortcutShortLabel="@string/sc_req" android:shortcutLongLabel="@string/sc_req_long">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.tareqsoft.prayer" android:targetClass="com.tareqsoft.prayer.MainActivity">
+            <extra android:name="tab" android:value="hr:lv"/>
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="hr_act" android:enabled="true" android:shortcutShortLabel="@string/sc_act" android:shortcutLongLabel="@string/sc_act_long">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="com.tareqsoft.prayer" android:targetClass="com.tareqsoft.prayer.MainActivity">
+            <extra android:name="tab" android:value="hr:act"/>
+        </intent>
+    </shortcut>
+</shortcuts>

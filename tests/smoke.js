@@ -43,6 +43,14 @@ const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } else con
       await p.evaluate(() => App.go('times')); await p.waitForTimeout(200);
       const act = await p.evaluate(() => { const el = document.getElementById('list'), mk = (x, y) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y }); el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [mk(200, 400)], changedTouches: [mk(200, 400)] })); el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [mk(330, 405)] })); return document.querySelector('.tab.active').id; });
       ok(act === 'tab-qibla', 'swipe moves to next tab');
+      // البحث الشامل وزر الرجوع
+      await p.evaluate(() => App.go('times')); await p.waitForTimeout(150);
+      await p.click('#gsBtn'); await p.fill('#gsQ', 'الاجراءات'); await p.waitForTimeout(200);
+      ok(await p.evaluate(() => document.querySelectorAll('.gs-row').length > 0), 'global search finds commands');
+      ok(await p.evaluate(() => window.appBack() === true && document.getElementById('gsOv').hidden), 'back closes search');
+      await p.evaluate(() => App.go('more')); await p.waitForTimeout(100);
+      ok(await p.evaluate(() => window.appBack() === true && App.isActive('times')), 'back from sub-screen returns home');
+      ok(await p.evaluate(() => window.appBack() === false), 'back at home lets app minimize');
       // قوالب السياسة مملوءة
       const pol = await p.evaluate(() => JSON.stringify(HRPolicy.GUIDE) + JSON.stringify(HRPolicy.RULES));
       ok(!/\{(S1|SG|S|E)\}/.test(pol), 'policy templates filled');

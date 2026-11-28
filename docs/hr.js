@@ -2968,5 +2968,9 @@
   App.pull = App.pull || {}; App.pull.hr = () => { if (!HR.hasSession()) return null; return doSync(false); };
   if (HR.hasSession()) applyBg();
   window.hrOpenEmp = openEmp; window.hrOpenDay = openDay;
+  window.hrGoTab = (t) => { tab = t; store.set('hrTab', t === 'unreg' ? 'emp' : t); if (App.isActive('hr')) render(); else App.go('hr'); };
+  window.hrExport = () => { if (!App.isActive('hr')) App.go('hr'); setTimeout(() => openXlCenter(null), 150); };
+  // زر الرجوع في أندرويد داخل الموارد البشرية: الشاشات الفرعية ترجع للأم ثم للوحة اليوم
+  window.hrBack = () => { if (!App.isActive('hr')) return false; if (tab === 'unreg') { tab = 'emp'; render(); return true; } if (tab !== 'dash' && HR.hasSession() && HR.meta().lastSync) { tab = 'dash'; store.set('hrTab', tab); render(); return true; } return false; };
   window.hrPhone = phoneInfo; window.hrCompose = openCompose;
 })();
