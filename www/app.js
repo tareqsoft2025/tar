@@ -594,6 +594,23 @@
     showTab(prev, { back: true, keepScroll: false });
   }
   document.querySelectorAll('.dock button').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+  // التمرير الجانبي بين التبويبات الرئيسية + اهتزاز خفيف
+  (function swipeTabs() {
+    const ORDER = ['times', 'qibla', 'quran', 'more', 'settings'];
+    let sx = 0, sy = 0, t0 = 0, ok = false;
+    document.addEventListener('touchstart', (e) => {
+      const t = e.target;
+      ok = e.touches.length === 1 && ORDER.includes(current) && !(t.closest && t.closest('input,textarea,select,.leaflet-container,.sheet,#remPop,.seg,.fl,.hr2-nav,[data-noswipe],[role=dialog],.modal,.overlay'));
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; t0 = Date.now();
+    }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (!ok) return; ok = false;
+      const c = e.changedTouches[0], dx = c.clientX - sx, dy = c.clientY - sy;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - t0 > 600) return;
+      const n = ORDER[ORDER.indexOf(current) + (dx > 0 ? 1 : -1)];
+      if (n) { showTab(n); try { navigator.vibrate && navigator.vibrate(8); } catch (x) {} }
+    }, { passive: true });
+  })();
   document.querySelectorAll('.back').forEach((b) => b.onclick = goBack);
   document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
   $('openAzkar').onclick = () => go('azkar');
