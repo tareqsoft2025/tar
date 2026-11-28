@@ -26,16 +26,25 @@
     if (!window.HR || !q) return [];
     let l = []; try { l = HR.employees(); } catch (e) { l = []; }
     return l.filter((e) => norm([e.name, e.nameEn, e.empId, e.dept, e.pos, e.nid].join(' ')).includes(q)).slice(0, 8)
-      .map((e) => ({ t: e.name, s: [e.pos, e.dept].filter(Boolean).join(' · ') || 'موظف', ic: 'users', run: () => { App.go('hr'); setTimeout(() => window.hrOpenEmp && window.hrOpenEmp(e.id), 250); }, n: '' }));
+      .map((e) => ({ id: e.id, t: e.name, s: [e.pos, e.dept].filter(Boolean).join(' · ') || 'موظف', ini: String(e.name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join(''), st: e.active === false ? 'منتهية الخدمة' : '', n: '' }));
   }
   function draw(raw) {
     const q = norm(raw.trim()), box = $('gsRes'); box.innerHTML = '';
     const pool = toolItems().concat(hrCmds());
     const hits = q ? pool.filter((x) => x.n.includes(q)) : [];
     const emps = empItems(q);
+    const empCard = (x) => {
+      const c = el('div', 'gs-emp', `<button type="button" class="gs-row gs-emp-h"><span class="gs-av">${esc(x.ini)}</span><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${x.st ? `<span class="gs-st">${esc(x.st)}</span>` : ''}</button>
+        <div class="gs-acts">${[['con', 'note', 'العقد'], ['asg', 'briefcase', 'التكليفات'], ['att', 'clock', 'سجل الحضور'], ['file', 'users', 'الملف الوظيفي']].map(([k, ic, n]) => `<button type="button" data-k="${k}" aria-label="${n}"><span>${icon(ic)}</span>${n}</button>`).join('')}</div>`);
+      const go = (sec) => { close(); App.go('hr'); setTimeout(() => window.hrOpenEmp && window.hrOpenEmp(x.id, sec ? { sec } : {}), 250); };
+      c.querySelector('.gs-emp-h').onclick = () => go(null);
+      c.querySelectorAll('[data-k]').forEach((b) => { b.onclick = () => go(b.dataset.k); });
+      return c;
+    };
     const sec = (title, arr) => { if (!arr.length) return; box.appendChild(el('div', 'gs-sec', esc(title))); arr.forEach((x) => { const r = el('button', 'gs-row', `<span class="gs-ic">${icon(x.ic)}</span><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>`); r.type = 'button'; r.onclick = () => { close(); x.run(); }; box.appendChild(r); }); };
     if (!q) { sec('اقتراحات', hrCmds().slice(0, 4).concat(toolItems().slice(0, 4))); return; }
-    sec('موظفون', emps); sec('أدوات وأوامر', hits);
+    if (emps.length) { box.appendChild(el('div', 'gs-sec', 'موظفون')); emps.forEach((x) => box.appendChild(empCard(x))); }
+    sec('أدوات وأوامر', hits);
     if (!emps.length && !hits.length) box.appendChild(el('div', 'ds-empty', `<span class="ds-ic">${icon('search')}</span><b>لا نتائج</b><p>جرّب اسماً آخر أو كلمة أقصر.</p>`));
   }
   function open() { ov.hidden = false; $('gsQ').value = ''; draw(''); setTimeout(() => $('gsQ').focus(), 50); }
