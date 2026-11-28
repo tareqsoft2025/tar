@@ -1,6 +1,6 @@
 {
-  "versionCode": 120,
-  "versionName": "8.74",
-  "notes": "العطل الرسمية من إعدادات النظام لا تُحتسب بلا تسجيل، مع إضافة يدوية",
-  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-120.apk"
+  "versionCode": 121,
+  "versionName": "8.75",
+  "notes": "إعادة التصميم المرحلة 1: نظام سجل هادئ، رئيسية ومزيد وتنقل جديدة، ثيم فاتح وداكن وحسب النظام",
+  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-121.apk"
 }

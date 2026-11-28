@@ -116,6 +116,7 @@
       const span = state.next.time - state.prev.time;
       const f = span > 0 ? Math.min(1, Math.max(0, (now - state.prev.time) / span)) : 0;
       $('ringFg').style.strokeDashoffset = String(565.5 * (1 - f));
+      const pb = $('pbFill'); if (pb) pb.style.width = (f * 100).toFixed(2) + '%';
       $('ringDot').setAttribute('transform', `rotate(${(f * 360).toFixed(1)} 100 100)`);
     }
   }
@@ -339,21 +340,27 @@
     { id: 'palestine', name: 'علم فلسطين', bg: '#080A09', nav: '#0c0f0d', light: false, sw: 'linear-gradient(135deg,#0b0b0b 34%,#fff 34% 50%,#2FBF71 50% 72%,#E4312B 72%)' },
     { id: 'light', name: 'نهاري', bg: '#F4F1E8', nav: '#ffffff', light: true, sw: 'linear-gradient(135deg,#F4F1E8 50%,#0B6B3A 50%)' }
   ];
-  const SKY = [
-    { id: 'auto', name: 'تلقائي · يتبع الصلاة', bg: '#171738', nav: '#201a42', light: false, sw: 'linear-gradient(90deg,#171738,#C27A8C 18%,#FBF7EC 38%,#F4C58A 62%,#8E2F4C 80%,#050816)' },
-    { id: 'fajr', name: 'الفجر', bg: '#171738', nav: '#201a42', light: false, sw: 'linear-gradient(135deg,#3B2F66 50%,#FFC8A0 50%)' },
-    { id: 'dhuhr', name: 'الظهيرة', bg: '#FBF7EC', nav: '#ffffff', light: true, sw: 'linear-gradient(135deg,#FBF7EC 50%,#0D6B5B 50%)' },
-    { id: 'asr', name: 'العصر', bg: '#FFF1D6', nav: '#FFF8EA', light: true, sw: 'linear-gradient(135deg,#F4C58A 50%,#B2540D 50%)' },
-    { id: 'maghrib', name: 'الغروب', bg: '#2A1236', nav: '#3c1432', light: false, sw: 'linear-gradient(135deg,#8E2F4C 50%,#FFD9AA 50%)' },
-    { id: 'isha', name: 'الليل', bg: '#050816', nav: '#0e1430', light: false, sw: 'linear-gradient(135deg,#0D1433 50%,#A9B8FF 50%)' }
+  const DS = [
+    { id: 'sys', name: 'حسب النظام', bg: '#F6F7F6', nav: '#ffffff', light: true, sw: 'linear-gradient(90deg,#F6F7F6 50%,#0E1412 50%)' },
+    { id: 'ds', name: 'فاتح', bg: '#F6F7F6', nav: '#ffffff', light: true, sw: 'linear-gradient(135deg,#F6F7F6 50%,#0E6B5C 50%)' },
+    { id: 'dsd', name: 'داكن', bg: '#0E1412', nav: '#151D1A', light: false, sw: 'linear-gradient(135deg,#151D1A 50%,#59C2AB 50%)' }
   ];
-  THEMES.unshift(...SKY);
+  const SKY = [
+    { id: 'auto', name: 'تلقائي حسب الصلاة', bg: '#2B2350', nav: '#352C61', light: false, sw: 'linear-gradient(90deg,#2B2350,#F6F4EC 38%,#FBEBCB 62%,#4A1D3B 80%,#0A0F26)' },
+    { id: 'fajr', name: 'الفجر', bg: '#2B2350', nav: '#352C61', light: false, sw: 'linear-gradient(135deg,#352C61 50%,#FFC8A0 50%)' },
+    { id: 'dhuhr', name: 'الظهيرة', bg: '#F6F4EC', nav: '#ffffff', light: true, sw: 'linear-gradient(135deg,#F6F4EC 50%,#0D6B5B 50%)' },
+    { id: 'asr', name: 'العصر', bg: '#FBEBCB', nav: '#FFF6E4', light: true, sw: 'linear-gradient(135deg,#FBEBCB 50%,#B2540D 50%)' },
+    { id: 'maghrib', name: 'الغروب', bg: '#4A1D3B', nav: '#5A2747', light: false, sw: 'linear-gradient(135deg,#5A2747 50%,#FFD9AA 50%)' },
+    { id: 'isha', name: 'الليل', bg: '#0A0F26', nav: '#121A3A', light: false, sw: 'linear-gradient(135deg,#121A3A 50%,#A9B8FF 50%)' }
+  ];
+  THEMES.unshift(...DS, ...SKY);
   const SKY_OF = { fajr: 'fajr', sunrise: 'dhuhr', dhuhr: 'dhuhr', asr: 'asr', maghrib: 'maghrib', isha: 'isha' };
   function skyNow() { return (state && state.prev && SKY_OF[state.prev.key]) || store.get('skyLast', 'dhuhr'); }
+  const sysDark = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   let lastApplied = null;
   function applyTheme(id, save, ev) {
-    const pick = id === 'auto' ? skyNow() : id;
-    const t = THEMES.find((x) => x.id === pick && x.id !== 'auto') || THEMES.find((x) => x.id === 'dhuhr');
+    const pick = id === 'auto' ? skyNow() : id === 'sys' ? (sysDark() ? 'dsd' : 'ds') : id;
+    const t = THEMES.find((x) => x.id === pick && x.id !== 'auto' && x.id !== 'sys') || THEMES.find((x) => x.id === 'ds');
     if (save) store.set('theme', id);
     if (id === 'auto') store.set('skyLast', pick);
     document.querySelectorAll('.theme-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
@@ -366,15 +373,10 @@
     };
     const first = lastApplied === null; lastApplied = t.id;
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
-    if (!first && !reduce && document.startViewTransition) {
-      const r = document.documentElement.style;
-      const x = ev && ev.clientX != null ? ev.clientX : innerWidth / 2, y = ev && ev.clientY != null ? ev.clientY : innerHeight / 3;
-      r.setProperty('--tx', x + 'px'); r.setProperty('--ty', y + 'px');
-      try { document.startViewTransition(apply); } catch (e) { apply(); }
-      if (B && B.vibrate) { try { B.vibrate(15); } catch (e) {} }
-    } else apply();
+    if (!first && !reduce && document.startViewTransition) { try { document.startViewTransition(apply); } catch (e) { apply(); } } else apply();
   }
-  window.applySkyTheme = () => { if (store.get('theme', 'auto') === 'auto') applyTheme('auto', false); };
+  if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (store.get('theme', 'sys') === 'sys') applyTheme('sys', false); }); } catch (e) { /* متصفح قديم */ } }
+  window.applySkyTheme = () => { if (store.get('theme', 'sys') === 'auto') applyTheme('auto', false); };
   THEMES.forEach((t) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'theme-btn'; b.dataset.id = t.id;
@@ -384,8 +386,8 @@
   });
   // التصميم الجديد: يُطبَّق مرة واحدة للجميع (ويمكن الرجوع لأي ثيم قديم من الإعدادات)
   if (!store.get('designV2', false)) { store.set('designV2', true); store.set('theme', 'eco'); }
-  if (!store.get('designV3', false)) { store.set('designV3', true); store.set('theme', 'auto'); }
-  applyTheme(store.get('theme', 'auto'), false);
+  if (!store.get('designV4', false)) { store.set('designV4', true); store.set('theme', 'sys'); }
+  applyTheme(store.get('theme', 'sys'), false);
 
   /* ---------- الإعدادات ---------- */
   const optText = (sel) => { const o = sel.options[sel.selectedIndex]; return o ? o.textContent : ''; };
