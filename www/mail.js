@@ -10,7 +10,8 @@
   const shortDate = (t) => (!t ? '' : dayKey(t) === dayKey(Date.now()) ? tFmt.format(new Date(t)) : dFmt.format(new Date(t)));
   const initial = (n) => (String(n || '?').replace(/[<>"]/g, '').trim()[0] || '?').toUpperCase();
   const colorOf = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h} 45% 45%)`; };
-  const ICONS = { inbox: '📥', sent: '📤', drafts: '📝', trash: '🗑', junk: '🚫', archive: '🗃', '': '📁' };
+  const SVI = (d) => '<svg class="ic" viewBox="0 0 24 24" width="20" height="20"><path d="' + d + '"/></svg>';
+  const ICONS = { inbox: SVI('M4 13l2-8h12l2 8v6H4zM4 13h5l1 2h4l1-2h5'), sent: SVI('M21 3L3 11l7 3 3 7zM10 14l11-11'), drafts: SVI('M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5'), trash: SVI('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'), junk: SVI('M12 3a9 9 0 100 18 9 9 0 000-18zM5.600 5.600l12.800 12.800'), archive: SVI('M3 5h18v4H3zM5 9v10h14V9M10 13h4'), '': SVI('M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z') };
   const ROLE_AR = { inbox: 'الوارد', sent: 'المرسلة', drafts: 'المسودات', trash: 'المحذوفة', junk: 'البريد العشوائي', archive: 'الأرشيف' };
 
   /* ---------- جسر العمليات ---------- */
@@ -34,7 +35,7 @@
 
   function configured() { const c = cfg(); return !!(c.user && c.imapHost && c.hasPass); }
   function needSetup() {
-    $('mlList').innerHTML = `<div class="mail-empty"><div style="font-size:2.4rem">✉️</div><b>اضبط حساب البريد أولاً</b><small>أدخل البريد وكلمة المرور وخوادم الوارد والصادر (قالب Mynet جاهز).</small><button type="button" class="btn-gold" id="mlGoSet">إعدادات الحساب</button></div>`;
+    $('mlList').innerHTML = `<div class="mail-empty"><span class="ds-ic">${SVI('M3 5h18v14H3zM3.500 7l8.500 6 8.500-6')}</span><b>اضبط حساب البريد أولاً</b><small>أدخل البريد وكلمة المرور وخوادم الوارد والصادر (قالب Mynet جاهز).</small><button type="button" class="btn-gold" id="mlGoSet">إعدادات الحساب</button></div>`;
     $('mlGoSet').onclick = () => window.openMailSettings && window.openMailSettings(null);
     $('mlMore').hidden = true; $('mlTitle').textContent = 'البريد'; $('mlSub').textContent = '';
   }
@@ -69,13 +70,13 @@
   function drawList() {
     const box = $('mlList'); box.innerHTML = '';
     const l = visible();
-    if (!l.length) { box.innerHTML = `<div class="mail-empty"><div style="font-size:2rem">📭</div><b>${loading ? 'جارٍ التحميل…' : query ? 'لا نتائج للبحث' : 'لا توجد رسائل'}</b></div>`; }
+    if (!l.length) { box.innerHTML = `<div class="mail-empty"><span class="ds-ic">${SVI('M4 13l2-8h12l2 8v6H4zM4 13h5l1 2h4l1-2h5')}</span><b>${loading ? '' : query ? 'لا نتائج للبحث' : 'لا توجد رسائل'}</b></div>`; if (loading) box.innerHTML = App.skeleton(7); }
     const sentLike = ['sent', 'drafts'].includes(curF().role);
     l.forEach((m) => {
       const who = sentLike ? ('إلى: ' + (m.to || '').replace(/<[^>]*>/g, '').trim()) : m.from;
       const row = el('div', 'mail-row' + (m.seen ? '' : ' unread') + (sel.has(m.uid) ? ' sel' : ''), `<span class="mail-av" style="background:${colorOf(m.fromAddr || m.from)}">${sel.has(m.uid) ? '✓' : esc(initial(m.from))}</span>
         <div class="mail-mid"><div class="mail-l1"><b>${esc(who)}</b><small>${esc(shortDate(m.ts))}</small></div><div class="mail-l2">${m.answered ? '↩ ' : ''}${esc(m.subject || '(بلا موضوع)')}</div></div>
-        <div class="mail-ic">${m.flag ? '<span class="fl">⚑</span>' : ''}${m.att ? '<span>📎</span>' : ''}</div>`);
+        <div class="mail-ic">${m.flag ? '<span class="fl">⚑</span>' : ''}${m.att ? '<span>' + SVI('M21 11l-8.500 8.500a5 5 0 01-7-7L14 4a3.500 3.500 0 015 5l-8.500 8.500a2 2 0 01-3-3L15 7') + '</span>' : ''}</div>`);
       let timer = null, long = false;
       row.addEventListener('touchstart', () => { long = false; timer = setTimeout(() => { long = true; toggleSel(m.uid); }, 450); }, { passive: true });
       row.addEventListener('touchend', () => clearTimeout(timer)); row.addEventListener('touchmove', () => clearTimeout(timer), { passive: true });
@@ -90,7 +91,7 @@
   function drawSel() {
     const bar = $('mlSel'); bar.hidden = !sel.size; if (!sel.size) return;
     const f = curF(), trash = f.role === 'trash';
-    bar.innerHTML = `<b>${sel.size} محدد</b><button data-a="del">🗑 ${trash ? 'حذف نهائي' : 'حذف'}</button><button data-a="read">✔ مقروءة</button><button data-a="unread">● غير مقروءة</button><button data-a="flag">⚑ مهمة</button><button data-a="move">📁 نقل</button><button data-a="all">الكل</button><button data-a="x">✕</button>`;
+    bar.innerHTML = `<b>${sel.size} محدد</b><button data-a="del">${trash ? 'حذف نهائي' : 'حذف'}</button><button data-a="read">✔ مقروءة</button><button data-a="unread">● غير مقروءة</button><button data-a="flag">⚑ مهمة</button><button data-a="move">نقل</button><button data-a="all">الكل</button><button data-a="x">✕</button>`;
     bar.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => bulk(b.dataset.a); });
   }
   async function bulk(a) {
@@ -167,7 +168,7 @@
         <button data-a="reply" title="رد">↩</button><button data-a="replyall" title="رد على الكل">↩↩</button><button data-a="fwd" title="توجيه">➡</button><button data-a="del" title="حذف">🗑</button><button data-a="more" title="المزيد">⋯</button></div></div>
       <div class="mr-body"><h2>${esc(m.subject || '(بلا موضوع)')}</h2>
       <div class="mr-from"><span class="mail-av" style="background:${colorOf(m.from)}">${esc(initial(m.from))}</span><div><b>${esc(m.from.replace(/<[^>]*>/g, '').replace(/"/g, ''))}</b><small>${esc(emailsOf(m.from)[0] || '')}</small><small>${esc(m.ts ? fullFmt.format(new Date(m.ts)) : '')}</small></div></div>${to}${cc}
-      ${m.atts.length ? `<div class="mr-atts">${m.atts.map((a) => `<button type="button" data-att="${a.idx}">📎 ${esc(a.name)} <small>${Math.max(1, Math.round(a.size / 1024))} ك.ب</small></button>`).join('')}</div>` : ''}
+      ${m.atts.length ? `<div class="mr-atts">${m.atts.map((a) => `<button type="button" data-att="${a.idx}">${esc(a.name)} <small>${Math.max(1, Math.round(a.size / 1024))} ك.ب</small></button>`).join('')}</div>` : ''}
       ${body.blocked ? `<div class="mr-warn">تم حجب ${body.blocked} صورة خارجية لحمايتك. <button type="button" id="mrImg">عرض الصور</button></div>` : ''}
       <iframe id="mrFrame" class="mr-frame" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe></div>`;
     $('mrBack').onclick = () => { ov.hidden = true; };
@@ -234,8 +235,8 @@
         <label><small>الموضوع</small><input id="mcSub" value="${esc(o.subject || '')}"></label>
         <textarea id="mcBody" placeholder="اكتب رسالتك…">${esc((o.body || '') + (o.quote || '') + (sig ? '\n\n-- \n' + sig : ''))}</textarea>
         <div id="mcAtts" class="mr-atts"></div>
-        <button type="button" id="mcAtt" class="btn-outline">📎 إرفاق ملف</button><small class="hr3-none">حتى 8 م.ب للملف الواحد · ${esc(cfg().user || '')}</small></div>`;
-    const drawAtts = () => { $('mcAtts').innerHTML = st.atts.map((a, i) => `<button type="button" data-rm="${i}">📎 ${esc(a.name)} <small>${Math.max(1, Math.round(a.b64.length * 0.75 / 1024))} ك.ب ✕</small></button>`).join(''); $('mcAtts').querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { st.atts.splice(+b.dataset.rm, 1); st.dirty = true; drawAtts(); }; }); };
+        <button type="button" id="mcAtt" class="btn-outline">إرفاق ملف</button><small class="hr3-none">حتى 8 م.ب للملف الواحد · ${esc(cfg().user || '')}</small></div>`;
+    const drawAtts = () => { $('mcAtts').innerHTML = st.atts.map((a, i) => `<button type="button" data-rm="${i}">${esc(a.name)} <small>${Math.max(1, Math.round(a.b64.length * 0.75 / 1024))} ك.ب ✕</small></button>`).join(''); $('mcAtts').querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { st.atts.splice(+b.dataset.rm, 1); st.dirty = true; drawAtts(); }; }); };
     drawAtts();
     ov.querySelectorAll('input,textarea').forEach((x) => x.addEventListener('input', () => { st.dirty = true; }));
     $('mcCcB').onclick = () => { $('mcCcR').hidden = false; $('mcBccR').hidden = false; $('mcCcB').hidden = true; };

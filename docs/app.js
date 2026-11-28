@@ -384,6 +384,17 @@
     b.onclick = (e) => applyTheme(t.id, true, e);
     $('themes').appendChild(b);
   });
+  // الثيمات الإضافية داخل قائمة قابلة للطي؛ تبقى الثلاثة الأساسية ظاهرة
+  (function groupThemes() {
+    const host = $('themes'), main = ['sys', 'ds', 'dsd'];
+    const rest = [...host.children].filter((b) => !main.includes(b.dataset.id));
+    const det = document.createElement('details'); det.className = 'themes-more';
+    det.innerHTML = '<summary><span>ثيمات إضافية</span><span>' + rest.length + '</span></summary><div class="themes-grid"></div>';
+    const g = det.querySelector('.themes-grid'); rest.forEach((b) => g.appendChild(b));
+    host.appendChild(det);
+    if (rest.some((b) => b.getAttribute('aria-pressed') === 'true')) det.open = true;
+    host.addEventListener('click', () => { if (rest.some((b) => b.getAttribute('aria-pressed') === 'true')) det.open = true; });
+  })();
   // التصميم الجديد: يُطبَّق مرة واحدة للجميع (ويمكن الرجوع لأي ثيم قديم من الإعدادات)
   if (!store.get('designV2', false)) { store.set('designV2', true); store.set('theme', 'eco'); }
   if (!store.get('designV4', false)) { store.set('designV4', true); store.set('theme', 'sys'); }
@@ -661,6 +672,19 @@
       if (!['hr', 'news', 'mail', 'mgmt'].includes(current)) toast('تم التحديث');
     }, { passive: true });
   })();
+  // هيكل عظمي لحالات التحميل (بدل نص «جارٍ التحميل»)
+  App.skeleton = (n) => Array.from({ length: n || 6 }, () => '<div class="ds-skrow"><i class="ds-sk av"></i><div><i class="ds-sk" style="width:60%"></i><i class="ds-sk" style="width:38%;height:10px;margin-top:8px"></i></div><i class="ds-sk" style="width:40px"></i></div>').join('');
+  // شريط انقطاع الاتصال
+  (function offlineBar() {
+    const bar = document.createElement('div'); bar.className = 'ds-offline'; bar.hidden = true; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M3 9a14 14 0 0118 0M6 12.500a9.500 9.500 0 0112 0M9 16a5 5 0 016 0M12 19.500h.01M4 4l16 16"/></svg><span>لا يوجد اتصال. تُعرض البيانات المحفوظة على الجوال.</span>';
+    document.body.appendChild(bar);
+    const upd = () => { const off = navigator.onLine === false; bar.hidden = !off; };
+    window.addEventListener('offline', upd); window.addEventListener('online', () => { upd(); toast('عاد الاتصال'); });
+    upd();
+  })();
+  // اهتزاز خفيف عند الضغط على عناصر التنقل والأزرار الرئيسية
+  document.addEventListener('pointerdown', (e) => { const t = e.target; if (t.closest && t.closest('.dock button,.btn-gold,.btn-primary,.hr2-n,.chip,.hub-card')) { try { navigator.vibrate && navigator.vibrate(6); } catch (x) {} } }, { passive: true });
   Object.assign(App, { $, state, store, B, icon, toast, go, showTab, goBack, refresh: () => refresh(), isActive, reschedule: () => scheduleNotifications() });
   window.App = App;
 
