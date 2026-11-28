@@ -1,6 +1,6 @@
 {
-  "versionCode": 118,
-  "versionName": "8.72",
-  "notes": "ورقة بلا تسجيل الشهري في ملف Excel: سجل شهر كامل لكل موظف",
-  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-118.apk"
+  "versionCode": 119,
+  "versionName": "8.73",
+  "notes": "السحب للأسفل لتحديث البيانات ومزامنة نظام PEF",
+  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-119.apk"
 }

@@ -168,3 +168,12 @@ html,body{overflow-x:hidden}
 #tab-hr .head-row{gap:8px}
 #tab-hr .head-row h1{font-size:1.25rem;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #tab-hr .head-row .icon-btn{width:40px;height:40px;flex:none}
+
+/* السحب للأسفل للتحديث */
+html,body{overscroll-behavior-y:contain}
+#ptr{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;z-index:60;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--card-2);color:var(--gold);border:1px solid var(--line);box-shadow:0 8px 20px rgba(0,0,0,.25);opacity:0;transform:translate(-50%,0);pointer-events:none;transition:opacity .2s,background .2s}
+#ptr .ic{width:20px;height:20px;stroke-width:2.2}
+#ptr.ready{background:var(--gold);color:var(--on-gold)}
+#ptr.spin{transition:opacity .2s}
+#ptr.spin .ic{animation:ptrspin .9s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}

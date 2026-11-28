@@ -490,6 +490,7 @@
   $('agFab').onclick = () => openEditor(null);
   wireEditor();
   App.screens.agenda = () => render();
+  App.pull = App.pull || {}; App.pull.agenda = () => render();
   setInterval(() => { if (App.isActive('agenda') && !document.hidden && $('agSheet').hidden && view !== 'notes' && document.activeElement.tagName !== 'INPUT') render(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && App.isActive('agenda') && $('agSheet').hidden) render(); });
   load(); // ترحيل بيانات النسخة السابقة قبل أول جدولة

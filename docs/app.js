@@ -622,6 +622,43 @@
     showTab(tab, { push: false });
     if (PARENT[tab]) { stack.push(PARENT[tab]); }
   };
+  // السحب للأسفل للتحديث والمزامنة
+  App.pull = App.pull || {};
+  (function pullToRefresh() {
+    const MAIN = ['times', 'qibla', 'quran', 'more', 'settings'];
+    const ind = document.createElement('div'); ind.id = 'ptr'; ind.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 5v13m0 0l-5-5m5 5l5-5"/></svg>'; document.body.appendChild(ind);
+    let y0 = 0, x0 = 0, on = false, dy = 0, busy = false, armed = false;
+    const TH = 84;
+    const handler = () => (App.pull[current] ? App.pull[current] : (current === 'times' ? () => { if (window.renderWeather) window.renderWeather(true); if (window.refreshFx) window.refreshFx(); refresh(); } : (MAIN.includes(current) ? () => refresh() : null)));
+    const scrolled = (t) => { for (let n = t; n && n !== document.body; n = n.parentElement) { if (n.scrollTop > 0) return true; } return (document.scrollingElement || document.documentElement).scrollTop > 0; };
+    const show = (d) => { ind.style.opacity = Math.min(1, d / 50); ind.style.transform = `translate(-50%, ${Math.min(d, 140) * 0.55}px) rotate(${Math.min(d / TH, 1) * 180}deg)`; ind.classList.toggle('ready', d >= TH); };
+    const hide = () => { ind.classList.remove('spin', 'ready'); ind.style.opacity = 0; ind.style.transform = 'translate(-50%, 0)'; };
+    document.addEventListener('touchstart', (e) => {
+      const t = e.target;
+      on = !busy && e.touches.length === 1 && !!handler() && !scrolled(t) && !(t.closest && t.closest('input,textarea,select,.leaflet-container,.sheet,#remPop,[data-nopull],[role=dialog],.modal,.overlay,.seg,.fl,.chips'));
+      if (on && $('hrSheet') && !$('hrSheet').hidden && current === 'hr') on = false;
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; armed = false;
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (!on) return;
+      const d = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+      if (d <= 0 || dx > d) { if (dy) { hide(); dy = 0; } if (d <= 0) on = on && true; return; }
+      if (scrolled(e.target)) { on = false; hide(); return; }
+      dy = d; show(d);
+      if (d >= TH && !armed) { armed = true; try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} } else if (d < TH) armed = false;
+    }, { passive: true });
+    document.addEventListener('touchend', async () => {
+      if (!on) return; on = false;
+      if (dy < TH) { hide(); return; }
+      const h = handler(); if (!h) { hide(); return; }
+      busy = true; ind.classList.add('spin'); ind.style.opacity = 1; ind.style.transform = 'translate(-50%, 48px)';
+      const t0 = Date.now();
+      try { await h(); } catch (e) { /* يظهر الخطأ من الوحدة نفسها */ }
+      const wait = Math.max(0, 800 - (Date.now() - t0)); await new Promise((r) => setTimeout(r, wait));
+      hide(); busy = false;
+      if (!['hr', 'news', 'mail', 'mgmt'].includes(current)) toast('تم التحديث');
+    }, { passive: true });
+  })();
   Object.assign(App, { $, state, store, B, icon, toast, go, showTab, goBack, refresh: () => refresh(), isActive, reschedule: () => scheduleNotifications() });
   window.App = App;
 

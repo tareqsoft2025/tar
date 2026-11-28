@@ -270,6 +270,7 @@
   /* ---------- الدخول للشاشة ---------- */
   function enter() { syncChips(); if (!folders.length) folders = store.get('mailFoldersC', []); load(true); if (configured()) loadFolders(); }
   App.screens.mail = () => enter();
+  App.pull = App.pull || {}; App.pull.mail = () => Promise.all([load(true), configured() ? loadFolders() : null]);
   $('mailBar') && ($('mailBar').onclick = () => go('mail'));
   $('hubMail') && ($('hubMail').onclick = () => go('mail'));
 })();

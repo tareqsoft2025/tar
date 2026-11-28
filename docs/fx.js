@@ -65,6 +65,8 @@
   $('fxRefresh').onclick = () => load(true);
   $('fxBar').onclick = () => go('fx');
   App.screens.fx = () => { paint(); load(false); };
+  window.refreshFx = () => load(true);
+  App.pull = App.pull || {}; App.pull.fx = () => load(true);
 
   load(false);
   setInterval(() => { if (!document.hidden) load(false); }, 10 * 60000);
