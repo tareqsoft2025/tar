@@ -505,6 +505,11 @@
       if (HRReport.absentMonth(ym, o).unsynced.length) { toast('جارٍ مزامنة أيام الشهر الناقصة…'); try { await HR.sync(null, { from: ym + '-01' }); } catch (e) { /* نكمل بما هو محفوظ */ } }
       return HRReport.sheetsAbsentMonth(HRReport.absentMonth(ym, o), { pre, org });
     };
+    const cmSh = async (filter, pre) => {
+      const ym = dyMon || monOpts()[0][0], o = { filter, exclude: ex };
+      if (HRReport.complianceMonth(ym, o).unsynced.length) { toast('جارٍ مزامنة أيام الشهر الناقصة…'); try { await HR.sync(null, { from: ym + '-01' }); } catch (e) { /* نكمل بما هو محفوظ */ } }
+      return HRReport.sheetsCompliance(HRReport.complianceMonth(ym, o), { pre });
+    };
     const reqSh = (filter, pre, org) => HRReport.sheetsRequests(HRReport.requestsOf({ filter, exclude: ex, leaveLbl, rqStatus }), { pre, org });
     const pagesOf = async (v) => { const lh = await HRReport.loadLetterhead(); return v === 'sum' ? cur.pages : HRReport.detailPages(HRReport.detail(ds, v, { exclude: ex, leaveLbl, placeName: plName, syncedAt: stamp, cfg: HR.settings() }), { light: true, letterhead: lh }); };
     $('dyAuto').onclick = () => openAutoReport(() => openDaily(ds, dyView));
@@ -539,10 +544,12 @@
         sheets = sheets.concat(sum ? HRReport.sheetsSummary(cur.D) : HRReport.sheetsDetail(v ? dOf(v) : cur.D, pre));
         if (has('lm')) sheets = sheets.concat(await lateSh(f, pre, org));
         if (has('um')) sheets = sheets.concat(await absSh(f, pre, org));
+        if (has('cm')) sheets = sheets.concat(await cmSh(f, pre));
         if (has('rqT', 'rqM')) sheets = sheets.concat(reqSh(f, pre, org));
         if (has('wkC', 'wkP')) sheets = sheets.concat(weeksFor(f, pre));
       };
       for (const v of (orgs || [null])) await one(v);
+      if (has('wsum')) { const Dw = HRReport.build(HRReport.range('prev'), { filter: (e) => !ex.has(String(e.id)), placeName: plName, exList: exListOf() }); sheets = sheets.concat(HRReport.sheetsWeekly(Dw)); }
       { const u8 = HRReport.xlsxOf(HRReport.pickSheets(sheets, expSel.keys), xmeta), nm = `hr-${base}-${ds}.xlsx`; if (send === 'mail') sendMail(u8, nm, stamp); else shareBytes(u8, nm, XLSX_MIME); }
     };
     const tx = $('dyText'); if (tx) tx.onclick = async () => { await fresh(); const t = HRReport.dailyText(cur.D), Bq = window.AndroidBridge; if (Bq && Bq.share) Bq.share(t); else if (navigator.share) navigator.share({ text: t }).catch(() => {}); else { navigator.clipboard && navigator.clipboard.writeText(t); toast('تم النسخ'); } };
@@ -635,7 +642,7 @@
   window.openMailSettings = (back) => openMailSettings(back || null);
 
   /* ---------- مركز تصدير Excel اليدوي: نطاق + يوم + أوراق مخصّصة + قوالب جاهزة ---------- */
-  const XL_PRESETS = [['all', 'الكل', null], ['att', 'الحضور والمتأخرون', ['att', 'late', 'unreg', 'excl']], ['lv', 'الإجازات والمهام', ['leave', 'mis', 'rqT', 'rqM']], ['lm', 'التأخر الشهري', ['lm']], ['um', 'بلا تسجيل الشهري', ['um']], ['wk', 'ساعات الأسبوعين', ['wkC', 'wkP']]];
+  const XL_PRESETS = [['all', 'الكل', null], ['att', 'الحضور والمتأخرون', ['att', 'late', 'unreg', 'excl']], ['lv', 'الإجازات والمهام', ['leave', 'mis', 'rqT', 'rqM']], ['lm', 'التأخر الشهري', ['lm']], ['um', 'بلا تسجيل الشهري', ['um']], ['cm', 'الالتزام والملخص الأسبوعي', ['cm', 'wsum']], ['wk', 'ساعات الأسبوعين', ['wkC', 'wkP']]];
   const xlAll = () => HRReport.SHEET_KEYS.map((x) => x[0]);
   // قائمة أوراق بمربعات اختيار مع «الكل/لا شيء» والقوالب؛ onChange يُستدعى بعد كل تغيير
   function sheetPicker(host, sel, onChange) {
@@ -1387,7 +1394,7 @@
 
 
   /* ---------- الإجراءات: الحالات المخالِفة والإجراء الواجب حسب سياسة الموارد البشرية ---------- */
-  let actYm = today().slice(0, 7), actView = 'cases', actKind = 'all', actOpen = {};
+  let actYm = today().slice(0, 7), actView = 'cases', actKind = 'all', actOpen = {}, actPend = false;
   const ACT_GRP = { late: ['grace5', 'grace8', 'grace9', 'over'], early: ['earlyB', 'earlyS'], abs: ['absent', 'absentLate', 'run3'], rec: ['noOut'], disc: ['notice', 'discipline', 'asAbsence', 'permits'], ot: ['holiday', 'ot4', 'ot12'], lv: ['emerg', 'sick'] };
   const ACT_KINDS = [['all', 'الكل'], ['late', 'تأخير'], ['early', 'مغادرة مبكرة'], ['abs', 'غياب وانقطاع'], ['rec', 'سجلات ناقصة'], ['disc', 'تأديب'], ['ot', 'عمل بعطلة/إضافي'], ['lv', 'إجازات']];
   const SEVL = { high: ['حرج', 'bad'], mid: ['يحتاج إجراء', 'warn'], low: ['للعلم', 'info'] };
@@ -1426,8 +1433,19 @@
     const all = R.list, cnt = (sv) => all.reduce((a, x) => a + x.items.filter((i) => i.sev === sv).length, 0);
     body.appendChild(el('div', 'hr3-kpi', [['حرج', cnt('high'), '#F2716A'], ['يحتاج إجراء', cnt('mid'), '#F0A64B'], ['للعلم', cnt('low'), '#6FB7FF']].map(([l, n, c]) => `<div class="hr3-k" style="--c:${c}"><b style="color:${c}">${n}</b><small>${l}</small></div>`).join('')));
     body.appendChild(el('div', 'hr-tools', `<small>${all.length} موظف بحالات من ${R.total}${R.unsynced.length ? ' · ' + R.unsynced.length + ' يوم غير مزامَن (الأرقام ناقصة)' : ''}</small>`));
-    const kc = el('div', 'chips hr-fc'); ACT_KINDS.forEach(([v, n]) => { const b = el('button', 'chip sm' + (actKind === v ? ' on' : ''), n); b.type = 'button'; b.onclick = () => { actKind = v; render(); }; kc.appendChild(b); }); body.appendChild(kc);
-    const rows = all.map((x) => ({ x, items: actKind === 'all' ? x.items : x.items.filter((i) => (ACT_GRP[actKind] || []).includes(i.code)) })).filter((r) => r.items.length);
+    // تنبيهات استباقية: من يقترب من حدّ في السياسة هذا الشهر
+    if (actYm === ym0 && R.watch && R.watch.length) {
+      body.appendChild(el('div', 'hr-sec', `<span>${icon('alert')} تنبيهات استباقية</span><small>${R.watch.length} موظف يقتربون من حدّ السياسة</small>`));
+      R.watch.forEach(({ e, near }) => {
+        const c = el('div', 'hr-watch', `<div class="hr-watch-h"><span class="hr-ava info">${esc(initials(e.name))}</span><span class="hr-rt"><b>${esc(e.name)}${e.org ? ` <span class="hr3-tag ${e.org === 'HHO' ? 'hho' : 'pef'}">${esc(e.org)}</span>` : ''}</b><small>${esc([e.pos, e.dept].filter(Boolean).join(' · '))}</small></span></div>${near.map((n) => `<div class="hr-watch-i"><b>${esc(n.title)}</b><small>${esc(n.detail)}</small></div>`).join('')}<div class="hr-gact"><button type="button" class="btn-outline" data-w="1">${icon('note')} تنبيه وقائي</button><button type="button" class="btn-outline" data-o="1">${icon('users')} الملف</button></div>`);
+        c.querySelector('[data-w]').onclick = () => composeWith(e.id, `السلام عليكم ${e.name}،\nتنبيه وقائي من الموارد البشرية: ${near.map((n) => n.detail).join('. ')}.\nنأمل الالتزام بمواعيد الدوام لتجنّب الإجراءات الواجبة وفق السياسة.\nإدارة الموارد البشرية.`);
+        c.querySelector('[data-o]').onclick = () => openEmp(e.id);
+        body.appendChild(c);
+      });
+    }
+    const kc = el('div', 'chips hr-fc'); { const pb = el('button', 'chip sm' + (actPend ? ' on' : ''), 'غير المنفَّذة'); pb.type = 'button'; pb.onclick = () => { actPend = !actPend; render(); }; kc.appendChild(pb); } ACT_KINDS.forEach(([v, n]) => { const b = el('button', 'chip sm' + (actKind === v ? ' on' : ''), n); b.type = 'button'; b.onclick = () => { actKind = v; render(); }; kc.appendChild(b); }); body.appendChild(kc);
+    const actLog = HR.db.get('actLog', {}) || {}, lk = (e, it) => `${e.id}|${actYm}|${it.code}`;
+    const rows = all.map((x) => ({ x, items: (actKind === 'all' ? x.items : x.items.filter((i) => (ACT_GRP[actKind] || []).includes(i.code))).filter((i) => !actPend || !actLog[lk(x.e, i)]) })).filter((r) => r.items.length);
     if (!rows.length) { body.appendChild(el('div', 'hr2-ok', `${icon('check')}<span>لا حالات تحتاج إجراءً في هذا الشهر</span>`)); return; }
     rows.forEach(({ x, items }) => {
       const e = x.e, open = !!actOpen[e.id], top = items.reduce((m, i) => (i.sev === 'high' ? 'high' : i.sev === 'mid' && m !== 'high' ? 'mid' : m), 'low');
@@ -1440,14 +1458,19 @@
           <small class="hr4-d">${esc(it.detail)}</small>
           <div class="hr4-lb">الإجراء الواجب</div><ol class="hr4-st">${it.steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
           <div class="hr4-meta"><span>الجهة: ${esc(it.who)}</span><span>المهلة: ${esc(it.when)}</span><span>المرجع: ${esc(it.ref)}</span></div>
-          <div class="hr-gact"><button type="button" class="btn-outline" data-m="${k}">${icon('note')} رسالة للموظف</button><button type="button" class="btn-outline" data-o="1">${icon('users')} ملف الموظف</button></div>`;
+          <div class="hr-gact"><button type="button" class="btn-outline" data-m="${k}">${icon('note')} رسالة للموظف</button><button type="button" class="btn-outline" data-o="1">${icon('users')} ملف الموظف</button></div>
+          <div class="hr4-log">${actLog[lk(e, it)] ? `<span class="hr4-done">${icon('check')} نُفِّذ الإجراء في ${esc(fd(new Date(actLog[lk(e, it)].at).toISOString().slice(0, 10)))}</span><button type="button" class="hr-lnk" data-u="1">تراجع</button>` : `<button type="button" class="btn-primary" data-ok="1">${icon('check')} تم اتخاذ الإجراء</button>`}</div>`;
+        if (actLog[lk(e, it)]) d.classList.add('done');
+        const okb = d.querySelector('[data-ok]'), unb = d.querySelector('[data-u]');
+        if (okb) okb.onclick = () => { const l = HR.db.get('actLog', {}) || {}; l[lk(e, it)] = { at: Date.now() }; HR.db.put('actLog', l); toast('سُجِّل تنفيذ الإجراء'); render(); };
+        if (unb) unb.onclick = () => { const l = HR.db.get('actLog', {}) || {}; delete l[lk(e, it)]; HR.db.put('actLog', l); render(); };
         d.querySelector('[data-m]').onclick = () => composeWith(e.id, HRPolicy.msgFor(e.name, it));
         d.querySelector('[data-o]').onclick = () => openEmp(e.id);
         card.appendChild(d);
       });
       body.appendChild(card);
     });
-    body.appendChild(el('small', 'hr-pgn', 'الحالات محسوبة من سجلات الحضور المحفوظة وفق سياسة الموارد البشرية (الإصدار 3.0): الدوام 08:00–16:00 من الأحد إلى الخميس، وفترة السماح 15 دقيقة. من لديه طلب إذن مغادرة/تأخير أو مهمة في اليوم لا تُحسب عليه مخالفة. هذه توصيات للمراجعة وليست قراراً نهائياً، والقرار للموارد البشرية والإدارة.'));
+    body.appendChild(el('small', 'hr-pgn', `الحالات محسوبة من سجلات الحضور المحفوظة وفق سياسة الموارد البشرية (الإصدار 3.0): الدوام ${HRPolicy.hm(HRPolicy.sched().s)}–${HRPolicy.hm(HRPolicy.sched().e)} من الأحد إلى الخميس، وفترة السماح 15 دقيقة. من لديه طلب إذن مغادرة/تأخير أو مهمة في اليوم لا تُحسب عليه مخالفة. هذه توصيات للمراجعة وليست قراراً نهائياً، والقرار للموارد البشرية والإدارة.`));
   }
   function renderGuide(body) {
     HRPolicy.GUIDE.forEach((g) => {

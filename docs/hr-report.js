@@ -557,6 +557,31 @@
     ];
   }
 
+  /* ---------- الالتزام الشهري: نسبة التزام كل موظف وقسم (للتقرير الشهري للإدارة) ---------- */
+  function complianceMonth(ym, opt) {
+    opt = opt || {};
+    const ex = opt.exclude || new Set(), M = window.HRReview.month(ym, (e) => !ex.has(String(e.id)) && (!opt.filter || opt.filter(e)));
+    const rows = M.list.map((E) => {
+      const wd = Object.values(E.d).filter((r) => !r.weekend && !r.holidayWork).length, c = E.c, eff = Math.max(0, wd - c.leave), onTime = Math.max(0, c.present - c.late);
+      return { name: E.e.name, org: E.e.org, dept: E.e.dept || 'بلا قسم', pos: E.e.pos || '', wd, onTime, late: c.late, absent: c.absent, leave: c.leave, eff, rate: eff > 0 ? Math.round(onTime * 100 / eff) : null };
+    }).filter((r) => r.wd > 0).sort((a, b) => (b.rate == null ? -1 : b.rate) - (a.rate == null ? -1 : a.rate) || a.name.localeCompare(b.name, 'ar'));
+    const byD = {}; rows.forEach((r) => { const d = byD[r.dept] = byD[r.dept] || { dept: r.dept, n: 0, onTime: 0, eff: 0 }; d.n++; d.onTime += r.onTime; d.eff += r.eff; });
+    const depts = Object.values(byD).map((d) => ({ dept: d.dept, n: d.n, rate: d.eff ? Math.round(d.onTime * 100 / d.eff) : null })).sort((a, b) => (b.rate == null ? -1 : b.rate) - (a.rate == null ? -1 : a.rate));
+    const tEff = rows.reduce((a, r) => a + r.eff, 0), tOn = rows.reduce((a, r) => a + r.onTime, 0);
+    return { ym, rows, depts, rate: tEff ? Math.round(tOn * 100 / tEff) : null, unsynced: M.unsynced || [], workDays: M.workDays };
+  }
+  function sheetsCompliance(C, opt) {
+    opt = opt || {}; const P = opt.pre ? opt.pre + ' - ' : '';
+    const sub = `${mName(C.ym)}  ·  نسبة الالتزام العامة ${C.rate == null ? '—' : C.rate + '%'}  ·  الالتزام = أيام الحضور في الموعد ÷ أيام الدوام بعد استثناء الإجازات  ·  أحمر = أقل من 80%${C.unsynced.length ? '  ·  ' + C.unsynced.length + ' يوم غير مزامَن (الأرقام ناقصة)' : ''}`;
+    return [
+      { name: P + 'الالتزام الشهري', title: `الالتزام الشهري · ${mName(C.ym)}`, subtitle: sub, tab: 'FF2E7D4F', widths: [6, 38, 10, 24, 12, 12, 12, 12, 12, 14],
+        rows: [['#', 'الاسم', 'السلم', 'القسم', 'أيام الدوام', 'في الموعد', 'متأخر', 'بلا تسجيل', 'إجازة', 'نسبة الالتزام %']].concat(C.rows.map((r, i) => [i + 1, r.name, r.org || '', r.dept, r.wd, r.onTime, r.late, r.absent, r.leave, r.rate == null ? '' : r.rate])),
+        rowSt: C.rows.map((r) => (r.rate != null && r.rate < 80 ? 'late' : null)), foot: ['', `الإجمالي: ${C.rows.length} موظف`, '', '', '', '', '', '', '', C.rate == null ? '' : C.rate] },
+      { name: P + 'التزام الأقسام', title: `التزام الأقسام · ${mName(C.ym)}`, subtitle: sub, tab: 'FF2E7D4F', widths: [6, 34, 12, 16],
+        rows: [['#', 'القسم', 'عدد الموظفين', 'نسبة الالتزام %']].concat(C.depts.map((d, i) => [i + 1, d.dept, d.n, d.rate == null ? '' : d.rate])), rowSt: C.depts.map((d) => (d.rate != null && d.rate < 80 ? 'late' : null)) }
+    ];
+  }
+
   /* ---------- بلا تسجيل الشهري: سجل كامل لأيام الشهر التي لم يُسجَّل فيها حضور ولا إجازة ولا مهمة ---------- */
   // ← { ym, rows:[{name,org,dept,pos,count,items:[{ds}]}], unsynced:[ds], days }
   function absentMonth(ym, opt) {
@@ -661,7 +686,7 @@
   const SHEET_KEYS = [
     ['att', 'الحضور', /^الحضور$/], ['late', 'المتأخرون (اليوم)', /^المتأخرون$/], ['leave', 'الإجازات', /^الإجازات$/], ['mis', 'المهام والمغادرات', /^المهام والمغادرات$/],
     ['unreg', 'بلا تسجيل', /^بلا تسجيل$/], ['excl', 'المستثنون', /^المستثنون$/], ['sum', 'الملخص', /^ملخص$/],
-    ['um', 'بلا تسجيل (سجل الشهر)', /^بلا تسجيل الشهري$/], ['lm', 'التأخر الشهري وتفاصيله', /^(التأخر الشهري|تفاصيل التأخير)$/], ['rqT', 'الطلبات اليوم', /^الطلبات اليوم$/], ['rqM', 'طلبات الشهر', /^طلبات الشهر$/],
+    ['um', 'بلا تسجيل (سجل الشهر)', /^بلا تسجيل الشهري$/], ['cm', 'الالتزام الشهري (للإدارة)', /^(الالتزام الشهري|التزام الأقسام)$/], ['wsum', 'ملخص الأسبوع الماضي (يُضاف تلقائياً أيام الأحد)', /^(الأسبوعي|يومياً|الأكثر تأخراً|تفاصيل الحضور|كل المتأخرين)$/], ['lm', 'التأخر الشهري وتفاصيله', /^(التأخر الشهري|تفاصيل التأخير)$/], ['rqT', 'الطلبات اليوم', /^الطلبات اليوم$/], ['rqM', 'طلبات الشهر', /^طلبات الشهر$/],
     ['wkC', 'ساعات الأسبوع الحالي', /^ساعات الأسبوع الحالي$/], ['wkP', 'ساعات الأسبوع السابق', /^ساعات الأسبوع السابق$/]
   ];
   const keyOfSheet = (sh) => { const n = String(sh.name || '').replace(/^(PEF|HHO) - /, ''); const k = SHEET_KEYS.find(([, , re]) => re.test(n)); return k ? k[0] : null; };
@@ -671,5 +696,5 @@
   const TABS = [[/حضور|الحضور/, 'FF1D5A4B'], [/متأخر/, 'FFC0392B'], [/إجاز/, 'FF2A68AD'], [/مهام|مغادر/, 'FF7446A8'], [/بلا تسجيل/, 'FFB4690E'], [/مستثن/, 'FF6B7B8C'], [/ملخص|أسبوعي/, 'FF8F6B1C']];
   const xlsxOf = (sheets, meta) => { const jm = jobMap(); sheets = sheets.map((sh) => addJobCols(sh, jm)); sheets.forEach((sh) => { if (!sh.tab) { const t = TABS.find(([re]) => re.test(sh.name)); if (t) sh.tab = t[1]; } }); return window.HRXlsx.build(sheets, meta); };
 
-  window.HRReport = { range, build, toText, toCanvas, daily, dailyText, dailyCanvas, detail, detailPages, pdfOf, toB64, loadLetterhead, sheetsDetail, sheetsSummary, sheetsWeekly, weekHours, sheetsWeekHours, lateMonth, sheetsLateMonth, absentMonth, absentRange, sheetsAbsentMonth, mName, requestsOf, sheetsRequests, SHEET_KEYS, pickSheets, xlsxOf };
+  window.HRReport = { range, build, toText, toCanvas, daily, dailyText, dailyCanvas, detail, detailPages, pdfOf, toB64, loadLetterhead, sheetsDetail, sheetsSummary, sheetsWeekly, weekHours, sheetsWeekHours, lateMonth, sheetsLateMonth, absentMonth, absentRange, complianceMonth, sheetsCompliance, sheetsAbsentMonth, mName, requestsOf, sheetsRequests, SHEET_KEYS, pickSheets, xlsxOf };
 })();

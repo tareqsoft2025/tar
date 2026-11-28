@@ -50,7 +50,7 @@
     Mp.list.forEach((E) => { prevU[E.e.id] = tally(E, cfg, t, nowMin, Mp.ym).U; });
     // أيام الدوام المتتالية لحساب الانقطاع (تتجاوز العطل)
     const reqs = HR.requests();
-    const out = [];
+    const out = [], watch = [];
     M.list.forEach((E) => {
       const A = tally(E, cfg, t, nowMin, ym), items = [], e = E.e;
       const add = (key, detail, extra) => items.push(Object.assign({ code: key, detail }, RR[key], extra || {}));
@@ -85,10 +85,19 @@
       const days = (l) => l.reduce((a, q) => a + (+q.days || 1), 0);
       if (em.some((q) => (+q.days || 1) > 7) || days(em) > 14) add('emerg', `${days(em)} يوماً طارئة هذه السنة`);
       if (days(sk) > 14) add('sick', `${days(sk)} يوماً مرضية هذه السنة`);
+      // تنبيهات استباقية: من يقترب من حدّ في السياسة (الحالة التالية ستُرتّب إجراءً)
+      const near = [], U2 = A.U;
+      if (G === P.verbalAt - 1) near.push({ code: 'n_g5', title: 'يقترب من التنبيه الشفهي', detail: `${G} تأخيرات ضمن السماح هذا الشهر — التأخير التالي (الخامس) يستوجب تنبيهاً شفهياً` });
+      if (G === P.graceMax - 1) near.push({ code: 'n_g8', title: 'يقترب من الإنذار المكتوب', detail: `${G} تأخيرات ضمن السماح هذا الشهر — التأخير التالي (الثامن) يستوجب إنذاراً مكتوباً، وما بعده يُخصم` });
+      if (S === P.earlyFree) near.push({ code: 'n_s4', title: 'يقترب من مخالفة المغادرة المبكرة', detail: `${S} مغادرات مبكرة أقل من ${P.grace} دقيقة — القادمة تُسجَّل مخالفة` });
+      if (O + B + S === 2) near.push({ code: 'n_abs', title: 'يقترب من احتساب غياب يوم', detail: 'حالتان تأخير/مغادرة بلا إذن هذا الشهر — الثالثة تُحتسب غياب يوم واحد' });
+      if (U2 === 2) near.push({ code: 'n_disc', title: 'يقترب من الملف الانضباطي', detail: 'مخالفتان غير مبرَّرتين هذا الشهر — الثالثة تستوجب توصية بفتح ملف انضباطي' });
+      if (A.runEnd === 2) near.push({ code: 'n_run', title: 'يقترب من الانقطاع', detail: 'غائب يومَي عمل متتاليين — اليوم الثالث يُعدّ انقطاعاً' });
+      if (near.length) watch.push({ e, near });
       if (items.length) out.push({ e, items, sev: items.reduce((m, x) => Math.max(m, SEV[x.sev] || 0), 0), A });
     });
     out.sort((a, b) => b.sev - a.sev || b.items.length - a.items.length || a.e.name.localeCompare(b.e.name, 'ar'));
-    return { ym, list: out, unsynced: M.unsynced || [], total: M.list.length };
+    return { ym, list: out, watch, unsynced: M.unsynced || [], total: M.list.length };
   }
 
   function workdaysBetween(E, ds, t) {   // عدد أيام الدوام المنقضية بعد التاريخ حتى اليوم (للمهلة: يومان)
@@ -116,6 +125,7 @@
     const work = days.filter((r) => !r.weekend && !r.holidayWork).map((r) => r.ds), abs = new Set(A.absent);
     let run = [];
     for (const d of work) { if (abs.has(d)) { run.push(d); if (run.length >= 3) A.run3 = run.slice(); } else run = []; }
+    A.runEnd = run.length;
     A.U = A.over.length + A.earlyB.length + Math.max(0, A.earlyS.length - P.earlyFree) + Math.max(0, A.grace.length - P.graceMax);
     return A;
   }
