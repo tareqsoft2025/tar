@@ -231,3 +231,22 @@ body{overflow-x:clip}
 .hr-sch-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
 .hr-sch-row input[type=time]{width:100%;min-height:48px;font:inherit;font-size:1.125rem;text-align:center;direction:ltr}
 .hr-gact .btn-primary{background:var(--gold)!important;color:var(--on-gold)!important;background-image:none!important}
+.mail-ic .sv{color:var(--ok)}.mail-ic .sv .ic{width:16px;height:16px}
+
+/* بلا تسجيل (الموارد البشرية ← الفريق) */
+.hr-unregb{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-md);color:var(--gold);font-size:.875rem;font-weight:600;background:none}
+.hr-unregb .ic{width:20px;height:20px}
+.hr-ur-top{display:flex;align-items:center;gap:8px;margin:4px 0 8px}
+.hr-ur-top b{display:block;font-size:1.0625rem;font-weight:600}.hr-ur-top small{display:block;font-size:.8125rem;color:var(--muted)}
+.hr-ur-f{display:grid;gap:8px;margin-bottom:8px}
+.hr-ur-f select,.hr-ur-f input[type=date]{width:100%;min-height:48px;font:inherit;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);color:var(--text);padding:0 12px}
+.hr-ur-dt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hr-ur-sum{display:flex;align-items:baseline;gap:8px;padding:12px 0;border-top:1px solid var(--line);font-size:.9375rem}
+.hr-ur-sum>b{font-size:1.75rem;font-weight:600;color:var(--bad)}
+.hr-ur-list{display:block;border-top:1px solid var(--line)}
+.hr-ur-row{border-bottom:1px solid var(--line)}
+.hr-ur-h{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 4px;text-align:start;background:none}
+.hr-ur-n{flex:1;min-width:0}.hr-ur-n b{display:block;font-size:.9375rem;font-weight:500}.hr-ur-n small{display:block;font-size:.8125rem;color:var(--muted)}
+.hr-ur-c{text-align:center;min-width:44px}.hr-ur-c b{display:block;font-size:1.25rem;font-weight:600;color:var(--bad);line-height:1.1}.hr-ur-c small{font-size:.6875rem;color:var(--muted)}
+.hr-ur-d{display:flex;flex-wrap:wrap;gap:8px;padding:4px 4px 16px}
+.hr-ur-d .chip em{font-style:normal;color:var(--muted);margin-inline-start:6px;font-size:.6875rem}
