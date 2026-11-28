@@ -1174,6 +1174,7 @@
     const asgs = HR.assignments().filter((a) => a.end && daysTo(a.end) >= 0 && daysTo(a.end) <= 30);
     body.appendChild(el('div', 'hr-day', `<div class="hr-dayt"><b>${dLong.format(new Date())}</b><small>${rep.synced ? 'حسب آخر مزامنة' : 'لم يُزامن حضور اليوم بعد'}${rep.weekend ? ' · عطلة' + (rows.some((r) => r.status === 'hwork') ? ` · ${rows.filter((r) => r.status === 'hwork').length} موظف داوموا` : '') : ''}</small></div><button type="button" class="hr-dayimg" id="hrDayImg" aria-label="صورة حالة الدوام اليومية">${icon('image')}<span>صورة اليوم</span></button>`));
     $('hrDayImg').onclick = () => openDaily(today());
+    { const sb2 = el('button', 'btn-outline hr3-sb', `${icon('search')}<span>بحث</span>`); sb2.type = 'button'; sb2.setAttribute('aria-label', 'بحث عن موظف'); sb2.onclick = () => window.Tools && Tools.openSearch(); $('hrDayImg').parentNode.appendChild(sb2); }
     { const xb = el('button', 'btn-outline hr3-xlb', `${icon('chart')}<span>تصدير Excel</span>`); xb.type = 'button'; xb.onclick = () => openXlCenter(null); $('hrDayImg').parentNode.appendChild(xb); }
     // بحث شامل: يفتح قائمة الفريق مفلترة
     const gs = el('form', 'hr2-search', `${icon('search')}<input id="hrGS" type="search" enterkeyhint="search" placeholder="ابحث عن موظف: اسم، رقم، هاتف، قسم…" autocomplete="off">`);
@@ -2572,7 +2573,9 @@
     shareBytes(HRReport.xlsxOf(sheets, { title: 'حضور ' + e.name }), nm, XLSX_MIME);
   }
 
-  function openEmp(id, focusCon) {
+  // ملف الموظف: واجهة أيقونات (العقود، التكليفات، سجل الحضور، الملف الوظيفي، الطلبات، رسالة) بدل صفحة طويلة
+  function openEmp(id, opt) {
+    const o = opt && typeof opt === 'object' ? opt : { focusCon: opt };
     const raw = HR.db.get('employees', {})[id];
     if (!raw) { toast('الموظف غير موجود في البيانات المحفوظة'); return; }
     const e = HR.emp(raw);
@@ -2593,28 +2596,42 @@
     const sm = conSummary(id);
     const groups = fieldGroups(raw);
     sumCache = null;
-    sheet(`
-      <div class="hr-hero2"><span class="hr-ava big">${esc(initials(e.name))}</span><div><b>${esc(e.name)}</b>${e.nameEn ? `<small>${esc(e.nameEn)}</small>` : ''}<small>${esc([e.pos, e.dept].filter(Boolean).join(' · '))}</small>
-        <div class="hr-tags">${badge(e.org, 'info')}${badge(TYPE[e.type], 'mute')}${badge(e.active ? 'على رأس العمل' : 'منتهية الخدمة', e.active ? 'ok' : 'bad')}${flags(sm)}</div></div></div>
-      <div class="hr-quick">
-        <div><b>${e.empId ? esc(e.empId) : '—'}</b><small>الرقم الوظيفي</small></div>
-        <div><b>${e.join ? fd(e.join) : '—'}</b><small>تاريخ التعيين</small></div>
-        <div><b>${sm.count || cons.length}</b><small>${(sm.count || cons.length) === 1 ? 'عقد' : 'عقود'}</small></div>
-        <div><b>${asgs.length}</b><small>تكليفات</small></div>
-      </div>
-      ${tcard}
-      ${contactBar(e.phone, e.id, e.name)}
-      <button class="btn-outline wide hr-mbtn" id="hrMsgEmp">${icon('note')}<span>إرسال رسالة بقالب جاهز</span></button>
-      ${groups.map(([title, ic, cells]) => `<div class="hr-grp"><div class="hr-grph">${icon(ic)}<span>${title}</span></div><div class="hr-info">${cells.map(([k, v, key]) => `<div><small>${esc(k)}</small><b>${telLink(key, v)}</b></div>`).join('')}</div></div>`).join('')}
-      <div id="empAtt"></div>
-      <div class="hr-sec"><span>العقود (${cons.length})</span></div>
-      ${cons.map((c) => conCard(c, c.id === focusCon)).join('') || '<div class="hr-none">لا عقود محفوظة</div>'}
-      <div class="hr-sec"><span>التكليفات (${asgs.length})</span></div>
-      ${asgs.map(asgCard).join('') || '<div class="hr-none">لا تكليفات</div>'}
-      ${rawTable(raw)}`);
-    drawEmpAtt(id, e);
-    $('hrMsgEmp').onclick = () => openCompose([{ empId: id }], 'free');
-    const tb = $('hrTodayBtn'); if (tb) tb.onclick = () => openDay(id, tdy);
+    const reqs = HR.requests().filter((q) => q.empId === id && q.from).sort((a, b) => String(b.from).localeCompare(String(a.from)));
+    const pend = pendingReqs().filter((q) => q.empId === id).length;
+    const t = today(), ym = t.slice(0, 7);
+    let mc = null; try { const M = HRReview.month(ym, (x) => x.id === id); mc = M.list[0] ? M.list[0].c : null; } catch (x) { mc = null; }
+    const lastCon = cons[0], actA = asgs.filter((a) => !a.end || a.end >= t);
+    const conTxt = lastCon ? (lastCon.end ? (daysTo(lastCon.end) >= 0 ? `ينتهي بعد ${daysTo(lastCon.end)} يوماً` : 'منتهٍ منذ ' + (-daysTo(lastCon.end)) + ' يوماً') : 'بلا تاريخ انتهاء') : 'لا عقود';
+    const asgTxt = asgs.length ? `${actA.length} سارٍ من ${asgs.length}` : 'لا تكليفات';
+    const attTxt = mc ? `${mc.present} حضور · ${mc.late} تأخر · ${mc.absent} بلا تسجيل` : (tr ? (STATUS[tr.status] || ['—'])[0] + ' اليوم' : 'غير مزامَن');
+    const TILES = [['con', 'note', 'العقود', `${cons.length} · ${conTxt}`], ['asg', 'briefcase', 'التكليفات', asgTxt], ['att', 'clock', 'سجل الحضور', attTxt],
+      ['file', 'users', 'الملف الوظيفي', [e.empId ? '#' + e.empId : '', e.join ? 'تعيين ' + fd(e.join) : ''].filter(Boolean).join(' · ') || 'البيانات الشخصية'],
+      ['req', 'inbox', 'الطلبات والإجازات', reqs.length ? `${reqs.length} طلب${pend ? ' · ' + pend + ' قيد الاعتماد' : ''}` : 'لا طلبات'], ['msg', 'note', 'رسالة للموظف', 'بقالب جاهز']];
+    const hero = `<div class="hr-hero2"><span class="hr-ava big">${esc(initials(e.name))}</span><div><b>${esc(e.name)}</b>${e.nameEn ? `<small>${esc(e.nameEn)}</small>` : ''}<small>${esc([e.pos, e.dept].filter(Boolean).join(' · '))}</small>
+        <div class="hr-tags">${badge(e.org, 'info')}${badge(TYPE[e.type], 'mute')}${badge(e.active ? 'على رأس العمل' : 'منتهية الخدمة', e.active ? 'ok' : 'bad')}${flags(sm)}</div></div></div>`;
+    const SECT = {
+      con: () => cons.map((c) => conCard(c, c.id === o.focusCon)).join('') || '<div class="hr-none">لا عقود محفوظة</div>',
+      asg: () => asgs.map(asgCard).join('') || '<div class="hr-none">لا تكليفات</div>',
+      att: () => `${tcard}<div id="empAtt"></div>`,
+      file: () => `${groups.map(([title, ic, cells]) => `<div class="hr-grp"><div class="hr-grph">${icon(ic)}<span>${title}</span></div><div class="hr-info">${cells.map(([k, v, key]) => `<div><small>${esc(k)}</small><b>${telLink(key, v)}</b></div>`).join('')}</div></div>`).join('')}${rawTable(raw)}`,
+      req: () => reqs.slice(0, 60).map((q) => { const st = rqStatus(q.status); return `<div class="hr-rq2"><span>${rqChip(q)}</span><small>${fd(q.from)}${q.to && q.to !== q.from ? ' ← ' + fd(q.to) : ''}${q.hours ? ' · ' + esc(q.hours) + ' ساعة' : ''}${q.days ? ' · ' + esc(q.days) + ' يوم' : ''}</small>${st ? badge(st[0], st[1]) : ''}</div>`; }).join('') || '<div class="hr-none">لا طلبات لهذا الموظف</div>'
+    };
+    const draw = (sec) => {
+      const B0 = $('hrSheetBody');
+      if (!sec) {
+        B0.innerHTML = `${hero}${contactBar(e.phone, e.id, e.name)}
+          <div class="hr-tiles">${TILES.map(([k, ic, t0, sub]) => `<button type="button" class="hr-tile" data-t="${k}"><span class="hr-tile-ic">${icon(ic)}</span><b>${t0}</b><small>${esc(sub)}</small></button>`).join('')}</div>`;
+        B0.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { if (b.dataset.t === 'msg') openCompose([{ empId: id }], 'free'); else draw(b.dataset.t); }; });
+        return;
+      }
+      const t0 = TILES.find((x) => x[0] === sec);
+      B0.innerHTML = `<div class="hr-sec-top"><button type="button" class="icon-btn flip" id="hrSecBack" aria-label="رجوع">${icon('chev')}</button><div><b>${t0[2]}</b><small>${esc(e.name)}</small></div></div>${SECT[sec]()}`;
+      $('hrSecBack').onclick = () => draw(null);
+      if (sec === 'att') { drawEmpAtt(id, e); const tb = $('hrTodayBtn'); if (tb) tb.onclick = () => openDay(id, tdy); }
+      if (sec === 'con' && o.focusCon) { const f0 = B0.querySelector('.hr-con.focus, .hr-con.open'); if (f0) f0.scrollIntoView({ block: 'center' }); }
+    };
+    sheet('');
+    draw(o.sec && SECT[o.sec] ? o.sec : (o.focusCon ? 'con' : null));
   }
 
   /* ---------- الخريطة داخل التطبيق ---------- */

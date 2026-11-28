@@ -273,3 +273,26 @@ body{overflow-x:clip}
 .gs-row b{display:block;font-size:.9375rem;font-weight:500}.gs-row small{display:block;font-size:.8125rem;color:var(--muted)}
 .gs-ic{width:40px;height:40px;border-radius:50%;background:var(--card-2);display:grid;place-items:center;color:var(--gold);flex:none}
 .gs-ic .ic{width:20px;height:20px}
+
+/* ملف الموظف: واجهة الأيقونات */
+.hr-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.hr-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:112px;padding:16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);text-align:start}
+.hr-tile:active{background:var(--card-2)}
+.hr-tile-ic{width:44px;height:44px;border-radius:12px;background:var(--gold-c);color:var(--gold);display:grid;place-items:center;margin-bottom:6px}
+.hr-tile-ic .ic{width:24px;height:24px}
+.hr-tile b{font-size:.9375rem;font-weight:600}
+.hr-tile small{font-size:.75rem;color:var(--muted);line-height:1.5}
+.hr-sec-top{display:flex;align-items:center;gap:8px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);z-index:2;padding:4px 0}
+.hr-sec-top b{display:block;font-size:1.0625rem;font-weight:600}.hr-sec-top small{display:block;font-size:.8125rem;color:var(--muted)}
+.hr-rq2{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hr-rq2 small{flex:1;color:var(--muted);font-size:.8125rem}
+/* نتائج البحث: بطاقة موظف بأيقونات وصول مباشر */
+.gs-emp{border-bottom:1px solid var(--line);padding-bottom:8px}
+.gs-emp .gs-row{border:0}
+.gs-av{width:44px;height:44px;border-radius:50%;background:var(--card-2);color:var(--muted);display:grid;place-items:center;font-weight:600;flex:none}
+.gs-st{margin-inline-start:auto;font-size:.75rem;color:var(--bad)}
+.gs-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 8px}
+.gs-acts button{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:72px;padding:8px 2px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);font-size:.6875rem;font-weight:500;color:var(--text)}
+.gs-acts button span{width:36px;height:36px;border-radius:10px;background:var(--gold-c);color:var(--gold);display:grid;place-items:center}
+.gs-acts button .ic{width:20px;height:20px}
+.gs-top input{min-width:0}

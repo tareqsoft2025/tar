@@ -1,6 +1,6 @@
 {
-  "versionCode": 128,
-  "versionName": "8.81",
-  "notes": "بحث شامل وزر رجوع صحيح ونسخة احتياطية مشفرة وإبلاغ عن مشكلة واختصارات أيقونة التطبيق",
-  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-128.apk"
+  "versionCode": 129,
+  "versionName": "8.82",
+  "notes": "ملف الموظف بأيقونات (عقود وتكليفات وحضور وملف) وبحث رئيسي بوصول مباشر",
+  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-129.apk"
 }
