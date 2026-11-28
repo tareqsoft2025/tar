@@ -11,6 +11,11 @@
   const addDays = (ds, n) => { const d = new Date(ds + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const prevYm = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7); };
   const P = { grace: 15, graceMax: 8, verbalAt: 5, earlyFree: 3 };   // فترة السماح 15 دقيقة، 8 مرات شهرياً (6.1.22)
+  // جدول الدوام من إعدادات الموارد البشرية: تتبعه نصوص السياسة وحسابات التأخير والمغادرة المبكرة تلقائياً
+  const sched = () => { const c = HR.settings(), st = hmMin(c.office) ?? 480; return { s: st, e: c.officeEnd ? (hmMin(c.officeEnd) ?? st + (c.dayHours || 8) * 60) : st + (c.dayHours || 8) * 60 }; };
+  const hm = (m) => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const fill = (str) => { const { s: a, e: z } = sched(); return str.replace(/\{S1\}/g, hm(a + 1)).replace(/\{SG\}/g, hm(a + P.grace)).replace(/\{S\}/g, hm(a)).replace(/\{E\}/g, hm(z)); };
+  const deep = (o) => (typeof o === 'string' ? fill(o) : Array.isArray(o) ? o.map(deep) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, deep(v)])) : o);
   const SEV = { high: 3, mid: 2, low: 1 };
   const fd = (ds) => ds.slice(5).replace('-', '/');
   const list = (a, f) => a.slice(0, 6).map(f || ((x) => fd(x.ds || x))).join('، ') + (a.length > 6 ? ' …' : '');
@@ -19,8 +24,8 @@
   const R = {
     grace5: { title: 'تأخير ضمن فترة السماح تكرّر 5 مرات فأكثر', sev: 'low', who: 'المشرف المباشر', when: 'فوراً', ref: '6.1.22', steps: ['تنبيه شفهي للموظف عند المرة الخامسة شهرياً', 'تذكيره بأن فترة السماح (15 دقيقة) لا تتجاوز 8 مرات شهرياً'] },
     grace8: { title: 'بلغ 8 مرات تأخير ضمن فترة السماح', sev: 'mid', who: 'المشرف المباشر + الموارد البشرية', when: 'فوراً', ref: '6.1.22', steps: ['إنذار مكتوب للموظف', 'توثيق الإنذار في ملف الموظف', 'أي تأخير إضافي هذا الشهر يُخصم كاملاً'] },
-    grace9: { title: 'تجاوز فترة السماح الشهرية (أكثر من 8 مرات)', sev: 'high', who: 'الموارد البشرية', when: 'نهاية الشهر', ref: '6.1.22 / 6.1.24', steps: ['تُحتسب مخالفة من المرة التاسعة وتُخصم مدة التأخير كاملة (من 08:01) من رصيد الإجازات أو من الراتب عند نفاده', 'رفع الحالة إلى الموارد البشرية لتطبيق إجراءات الانضباط الداخلي'] },
-    over: { title: 'تأخير بعد فترة السماح (بعد 08:15)', sev: 'mid', who: 'الموارد البشرية', when: 'نهاية الشهر (كشف الخصومات)', ref: '6.1.22', steps: ['تُخصم مدة التأخير كاملة ابتداءً من 08:01 (بما فيها فترة السماح) من رصيد الإجازات، وإن نفد فمن الراتب', 'يُعفى من المخالفة والخصم فقط إن قُبل عذره بنموذج «طلب إذن تأخير/مغادرة مبكرة» في نفس اليوم'] },
+    grace9: { title: 'تجاوز فترة السماح الشهرية (أكثر من 8 مرات)', sev: 'high', who: 'الموارد البشرية', when: 'نهاية الشهر', ref: '6.1.22 / 6.1.24', steps: ['تُحتسب مخالفة من المرة التاسعة وتُخصم مدة التأخير كاملة (من {S1}) من رصيد الإجازات أو من الراتب عند نفاده', 'رفع الحالة إلى الموارد البشرية لتطبيق إجراءات الانضباط الداخلي'] },
+    over: { title: 'تأخير بعد فترة السماح (بعد {SG})', sev: 'mid', who: 'الموارد البشرية', when: 'نهاية الشهر (كشف الخصومات)', ref: '6.1.22', steps: ['تُخصم مدة التأخير كاملة ابتداءً من {S1} (بما فيها فترة السماح) من رصيد الإجازات، وإن نفد فمن الراتب', 'يُعفى من المخالفة والخصم فقط إن قُبل عذره بنموذج «طلب إذن تأخير/مغادرة مبكرة» في نفس اليوم'] },
     earlyB: { title: 'مغادرة مبكرة بأكثر من 15 دقيقة بلا إذن', sev: 'mid', who: 'الموارد البشرية', when: 'نهاية الشهر', ref: '6.1.22', steps: ['تُسجَّل مخالفة مباشرة', 'خصم كامل المدة من رصيد الإجازات أو من الراتب', 'التحقق من وجود موافقة المشرف الكتابية/الإلكترونية (6.1.9)'] },
     earlyS: { title: 'مغادرة مبكرة أقل من 15 دقيقة تكرّرت 4 مرات فأكثر', sev: 'low', who: 'الموارد البشرية', when: 'نهاية الشهر', ref: '6.1.22', steps: ['تُسجَّل مخالفة يومية ابتداءً من المرة الرابعة شهرياً', 'تُجمع مدد المغادرة وتُخصم من رصيد الإجازات أو الراتب'] },
     notice: { title: 'مخالفات دوام غير مبرَّرة (1–2 هذا الشهر)', sev: 'low', who: 'المشرف المباشر', when: 'خلال الأسبوع', ref: '6.1.24', steps: ['إشعار شفوي أو تنبيه كتابي من المشرف المباشر', 'تذكير الموظف بنموذج طلب إذن التأخير/المغادرة المبكرة'] },
@@ -39,7 +44,7 @@
   };
 
   function analyse(ym, ok) {
-    const cfg = HR.settings(), t = todayS(), nowMin = minOf(Date.now());
+    const cfg = HR.settings(), t = todayS(), nowMin = minOf(Date.now()), RR = deep(R);
     const M = HRReview.month(ym, ok), Mp = HRReview.month(prevYm(ym), ok);
     const prevU = {};
     Mp.list.forEach((E) => { prevU[E.e.id] = tally(E, cfg, t, nowMin, Mp.ym).U; });
@@ -48,7 +53,7 @@
     const out = [];
     M.list.forEach((E) => {
       const A = tally(E, cfg, t, nowMin, ym), items = [], e = E.e;
-      const add = (key, detail, extra) => items.push(Object.assign({ code: key, detail }, R[key], extra || {}));
+      const add = (key, detail, extra) => items.push(Object.assign({ code: key, detail }, RR[key], extra || {}));
       const G = A.grace.length, O = A.over.length, B = A.earlyB.length, S = A.earlyS.length;
       if (G >= 9) add('grace9', `${G} مرة ضمن السماح — الزائدة بعد الثامنة: ${list(A.grace.slice(8))}`, { min: A.grace.slice(8).reduce((a, x) => a + x.min, 0) });
       else if (G >= 8) add('grace8', `${G} مرات: ${list(A.grace)}`);
@@ -93,7 +98,7 @@
   }
 
   function tally(E, cfg, t, nowMin, ym) {
-    const e = E.e, start = hmMin(e.type === 'field' ? cfg.field : cfg.office) ?? 480, end = start + (cfg.dayHours || 8) * 60;
+    const e = E.e, start = hmMin(e.type === 'field' ? cfg.field : cfg.office) ?? 480, end = (cfg.officeEnd && e.type !== 'field') ? (hmMin(cfg.officeEnd) ?? start + (cfg.dayHours || 8) * 60) : start + (cfg.dayHours || 8) * 60;
     const A = { grace: [], over: [], earlyB: [], earlyS: [], noOut: [], absent: [], holiday: [], permits: 0, run3: null };
     const days = Object.values(E.d).sort((a, b) => a.ds.localeCompare(b.ds));
     days.forEach((r) => {
@@ -134,10 +139,10 @@
   }
 
   // دليل السياسة: الحالة ← الإجراء ← الجهة ← المهلة ← المرجع
-  const GUIDE = [
-    { id: 'att', title: 'الحضور والانصراف والتأخير', ic: 'clock', intro: 'الدوام الرسمي 08:00–16:00، من الأحد إلى الخميس، والجمعة والسبت عطلة أسبوعية. فترة السماح 15 دقيقة مرة واحدة يومياً وبحد أقصى 8 مرات شهرياً (غير تراكمية).', rows: [
+  const GUIDE_RAW = [
+    { id: 'att', title: 'الحضور والانصراف والتأخير', ic: 'clock', intro: 'الدوام الرسمي {S}–{E}، من الأحد إلى الخميس، والجمعة والسبت عطلة أسبوعية. فترة السماح 15 دقيقة مرة واحدة يومياً وبحد أقصى 8 مرات شهرياً (غير تراكمية).', rows: [
       ['تأخير حتى 15 دقيقة (ضمن السماح)', 'لا يُخصم. تنبيه شفهي بعد المرة الخامسة، إنذار مكتوب عند الثامنة، والتاسعة فأكثر تُخصم وتُرفع للانضباط', 'المشرف المباشر / الموارد البشرية', 'شهرياً', '6.1.22'],
-      ['تأخير بعد 08:15', 'مخالفة: خصم كامل مدة التأخير (من 08:01) من رصيد الإجازات ثم الراتب', 'الموارد البشرية', 'كشف الخصومات الشهري', '6.1.22'],
+      ['تأخير بعد {SG}', 'مخالفة: خصم كامل مدة التأخير (من {S1}) من رصيد الإجازات ثم الراتب', 'الموارد البشرية', 'كشف الخصومات الشهري', '6.1.22'],
       ['مغادرة مبكرة أكثر من 15 دقيقة بلا إذن', 'مخالفة مباشرة وخصم كامل المدة', 'الموارد البشرية', 'شهرياً', '6.1.22'],
       ['مغادرة مبكرة أقل من 15 دقيقة', 'تُسجَّل مخالفة من المرة الرابعة شهرياً وتُجمع المدد وتُخصم', 'الموارد البشرية', 'شهرياً', '6.1.22'],
       ['إذن تأخير/مغادرة مبكرة', 'طلب واحد مبرَّر شهرياً (طارئ أو موعد طبي عاجل) بنموذج «طلب إذن» في نفس اليوم؛ يُعفى من المخالفة إن قَبِله المشرف', 'الموظف ← المشرف', 'نفس اليوم', '6.1.22 / 6.1.23'],
@@ -189,5 +194,5 @@
     ] }
   ];
 
-  window.HRPolicy = { analyse, GUIDE, RULES: R, msgFor, P };
+  window.HRPolicy = { analyse, get GUIDE() { return deep(GUIDE_RAW); }, get RULES() { return deep(R); }, msgFor, P, sched, hm };
 })();

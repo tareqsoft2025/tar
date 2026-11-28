@@ -1341,6 +1341,24 @@
   const ACT_GRP = { late: ['grace5', 'grace8', 'grace9', 'over'], early: ['earlyB', 'earlyS'], abs: ['absent', 'absentLate', 'run3'], rec: ['noOut'], disc: ['notice', 'discipline', 'asAbsence', 'permits'], ot: ['holiday', 'ot4', 'ot12'], lv: ['emerg', 'sick'] };
   const ACT_KINDS = [['all', 'الكل'], ['late', 'تأخير'], ['early', 'مغادرة مبكرة'], ['abs', 'غياب وانقطاع'], ['rec', 'سجلات ناقصة'], ['disc', 'تأديب'], ['ot', 'عمل بعطلة/إضافي'], ['lv', 'إجازات']];
   const SEVL = { high: ['حرج', 'bad'], mid: ['يحتاج إجراء', 'warn'], low: ['للعلم', 'info'] };
+  function openSched() {
+    const sc = HRPolicy.sched(), cfg = HR.settings(), sameField = (cfg.field || cfg.office) === cfg.office;
+    sheet(`<div class="hr-ph"><span class="hr-ava big info">${icon('clock')}</span><div><b>تعديل الدوام الرسمي</b><small>ينعكس تلقائياً على السياسة والتقارير</small></div></div>
+      <div class="hr-sch-row"><label class="hr-f"><span>بداية الدوام</span><input type="time" id="scFrom" value="${HRPolicy.hm(sc.s)}"></label><label class="hr-f"><span>نهاية الدوام</span><input type="time" id="scTo" value="${HRPolicy.hm(sc.e)}"></label></div>
+      <label class="ag-check hr-rem"><input id="scField" type="checkbox"${sameField ? ' checked' : ''}> تطبيق البداية على الموظفين الميدانيين أيضاً</label>
+      <small class="muted" style="display:block;line-height:1.7;margin:8px 0 16px">ينعكس تلقائياً على نصوص السياسة (وقت بدء الخصم ونهاية فترة السماح)، وحساب التأخير والمغادرة المبكرة، وساعات الدوام اليومية في التقارير.</small>
+      <div class="hr-gact"><button type="button" class="btn-primary" id="scSave">حفظ</button><button type="button" class="btn-outline" id="scReset">الافتراضي</button></div>`);
+    const toMin = (v) => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ''); return m ? +m[1] * 60 + +m[2] : null; };
+    const apply = (from, to, field) => {
+      const a = toMin(from), z = toMin(to);
+      if (a == null || z == null || z - a < 60) { toast('نهاية الدوام يجب أن تكون بعد بدايته بساعة على الأقل'); return; }
+      const c = HR.settings(), upd = { office: from, officeEnd: to, dayHours: Math.min(16, Math.max(1, Math.round((z - a) / 30) / 2)) };
+      if (field) upd.field = from;
+      HR.db.put('settings', Object.assign(c, upd)); closeSheet(); toast(`تم حفظ الدوام ${from} – ${to}`); render();
+    };
+    $('scSave').onclick = () => apply($('scFrom').value, $('scTo').value, $('scField').checked);
+    $('scReset').onclick = () => apply('08:00', '16:00', true);
+  }
   function composeWith(empId, text) { openCompose([{ empId }], 'free', {}); if (cmp) { cmp.text = text; drawCompose(); } }
   function renderAct(body) {
     const ym0 = today().slice(0, 7);
@@ -1350,6 +1368,8 @@
     const seg = el('div', 'chips hr-fc', [['cases', 'حالات الموظفين'], ['guide', 'دليل السياسة']].map(([v, n]) => `<button type="button" class="chip sm${actView === v ? ' on' : ''}" data-v="${v}">${n}</button>`).join(''));
     seg.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { actView = b.dataset.v; render(); }; });
     body.appendChild(seg);
+    // الدوام الرسمي: يُعدَّل من هنا وينعكس تلقائياً على نصوص السياسة وحساب التأخير والمغادرة
+    { const sc = HRPolicy.sched(), wb = el('button', 'hr-sched', `<span class="hr-sched-t"><b>الدوام الرسمي</b><small class="num">${HRPolicy.hm(sc.s)} – ${HRPolicy.hm(sc.e)}</small></span><span class="hr-sched-a">${icon('clock')}تعديل الدوام</span>`); wb.type = 'button'; wb.onclick = openSched; body.appendChild(wb); }
     if (actView === 'guide') { renderGuide(body); return; }
     filterBar(body);
     const ex = repExcl(), R = HRPolicy.analyse(actYm, (e) => orgOk(e) && typeOk(e) && !ex.has(String(e.id)));
