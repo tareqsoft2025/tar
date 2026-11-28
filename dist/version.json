@@ -1,6 +1,6 @@
 {
-  "versionCode": 125,
-  "versionName": "8.79",
-  "notes": "البريد بلا إنترنت، وضوح نص الرسائل، وشاشة بلا تسجيل بفلاتر القسم والسلم والتاريخ",
-  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-125.apk"
+  "versionCode": 126,
+  "versionName": "8.80",
+  "notes": "تنبيهات استباقية وسجل إجراءات وتقارير الالتزام وملخص أسبوعي واختبارات آلية",
+  "apk": "https://raw.githubusercontent.com/tareqsoft2025/tar/main/dist/prayer-126.apk"
 }

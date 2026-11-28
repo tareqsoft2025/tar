@@ -250,3 +250,13 @@ body{overflow-x:clip}
 .hr-ur-c{text-align:center;min-width:44px}.hr-ur-c b{display:block;font-size:1.25rem;font-weight:600;color:var(--bad);line-height:1.1}.hr-ur-c small{font-size:.6875rem;color:var(--muted)}
 .hr-ur-d{display:flex;flex-wrap:wrap;gap:8px;padding:4px 4px 16px}
 .hr-ur-d .chip em{font-style:normal;color:var(--muted);margin-inline-start:6px;font-size:.6875rem}
+
+/* تنبيهات استباقية وسجل الإجراءات */
+.hr-watch{border:1px solid var(--line);border-inline-start:3px solid var(--warn);border-radius:var(--r-md);padding:12px;margin:8px 0;background:var(--card)}
+.hr-watch-h{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.hr-watch-i{padding:6px 0;border-top:1px solid var(--line)}
+.hr-watch-i b{display:block;font-size:.875rem;font-weight:600;color:var(--warn)}.hr-watch-i small{display:block;font-size:.8125rem;color:var(--muted);line-height:1.6}
+.hr4-log{display:flex;align-items:center;gap:12px;margin-top:8px;min-height:48px}
+.hr4-done{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-size:.875rem;font-weight:600}.hr4-done .ic{width:18px;height:18px}
+.hr4-it.done{opacity:.72}
+.hr-lnk{background:none;color:var(--gold);font-size:.8125rem;text-decoration:underline;min-height:48px;padding:0 8px}

@@ -248,7 +248,7 @@
       if (f_isTrash() && !confirm('حذف نهائي؟')) return; ov.hidden = true;
       await run(await op({ op: 'delete', folder: cur, uids: [m.uid], trash: (roleF('trash') || {}).name || '', permanent: f_isTrash() }), 'تم الحذف');
     } else if (a === 'more') {
-      const choice = await menu([['unread', '● تعليم كغير مقروءة'], [m.flag ? 'unflag' : 'flag', m.flag ? '⚑ إزالة العلامة' : '⚑ تعليم كمهمة'], ['move', '📁 نقل إلى مجلد…'], ...(roleF('junk') ? [['junk', '🚫 نقل إلى البريد العشوائي']] : []), ...(roleF('archive') ? [['archive', '🗃 أرشفة']] : []), ['print', '📄 مشاركة كنص']]);
+      const choice = await menu([['unread', '● تعليم كغير مقروءة'], [m.flag ? 'unflag' : 'flag', m.flag ? '⚑ إزالة العلامة' : '⚑ تعليم كمهمة'], ['move', 'نقل إلى مجلد…'], ...(roleF('junk') ? [['junk', 'نقل إلى البريد العشوائي']] : []), ...(roleF('archive') ? [['archive', 'أرشفة']] : []), ['print', 'مشاركة كنص']]);
       if (!choice) return;
       if (choice === 'unread') { await op({ op: 'flag', folder: cur, uids: [m.uid], add: false, flag: '\\Seen' }); if (msgRef) msgRef.seen = false; ov.hidden = true; drawList(); loadFolders(); toast('تم'); }
       else if (choice === 'flag' || choice === 'unflag') { await op({ op: 'flag', folder: cur, uids: [m.uid], add: choice === 'flag', flag: '\\Flagged' }); m.flag = choice === 'flag'; if (msgRef) msgRef.flag = m.flag; drawList(); toast(choice === 'flag' ? 'تم تعليمها مهمة' : 'أُزيلت العلامة'); }
