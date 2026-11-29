@@ -298,11 +298,11 @@ body{overflow-x:clip}
 .gs-top input{min-width:0}
 
 /* ===== الإشعار المنبثق (تذكير المهام، حضور الموظفين، الإشعارات العامة) ===== */
-.pn{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .2s ease-out}
-.pn.in{opacity:1}.pn.out{opacity:0;transition-duration:.18s}
+.pnx{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .2s ease-out}
+.pnx.in{opacity:1}.pnx.out{opacity:0;transition-duration:.18s}
 .pn-scrim{position:absolute;inset:0;background:rgba(8,14,12,.55)}
 .pn-card{position:relative;width:min(100%,380px);max-height:calc(100dvh - 32px);overflow:auto;padding:16px 20px 20px;border-radius:16px;background:var(--surf,var(--card-2));color:var(--text);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.3);transform:translateY(16px) scale(.98);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
-.pn.in .pn-card{transform:none}.pn.out .pn-card{transform:translateY(8px) scale(.98)}
+.pnx.in .pn-card{transform:none}.pnx.out .pn-card{transform:translateY(8px) scale(.98)}
 .pn-card::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:var(--pc)}
 .pn-head{display:flex;align-items:center;gap:12px;margin:0 -8px 0 0}
 .pn-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,transparent)}
@@ -346,5 +346,5 @@ body{overflow-x:clip}
 .pn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pn-sec{min-height:48px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--text);font-size:.875rem;font-weight:500}
 .pn-link{min-height:48px;background:none;color:var(--gold);font-size:.875rem;font-weight:600}
-.pn button:active{opacity:.82}
-@media (prefers-reduced-motion:reduce){.pn,.pn-card{transition:opacity .15s;transform:none!important}}
+.pnx button:active{opacity:.82}
+@media (prefers-reduced-motion:reduce){.pnx,.pn-card{transition:opacity .15s;transform:none!important}}

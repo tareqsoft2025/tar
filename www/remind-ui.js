@@ -30,7 +30,7 @@
 
   let timer = null;
   const frame = (host, color, inner, cls) => {
-    host.innerHTML = `<div class="pn ${cls || ''}" role="alertdialog" aria-modal="true" aria-labelledby="rpT" style="--pc:${color}"><div class="pn-scrim"></div><div class="pn-card">${inner}</div></div>`;
+    host.innerHTML = `<div class="pnx ${cls || ''}" role="alertdialog" aria-modal="true" aria-labelledby="rpT" style="--pc:${color}"><div class="pn-scrim"></div><div class="pn-card">${inner}</div></div>`;
     const root = host.firstElementChild;
     requestAnimationFrame(() => root.classList.add('in'));
     return root;
